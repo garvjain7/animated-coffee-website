@@ -1,0 +1,9 @@
+import '@fontsource/shrikhand/latin-400.css';
+import '@fontsource/bricolage-grotesque/latin-400.css';
+import '@fontsource/bricolage-grotesque/latin-600.css';
+import '@fontsource/bricolage-grotesque/latin-800.css';
+import '@fontsource/dm-mono/latin-400.css';
+import '@fontsource/dm-mono/latin-500.css';
+import './origin.js';
+import './scene.js';
+import './app.js';

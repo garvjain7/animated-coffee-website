@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Garv Jain">
+<title>SLOSH — coffee you pour with your thumb</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="loader-cup"><i id="loaderFill"></i></div>
+  <p><span id="loaderPct">0</span>% brewed</p>
+</div>
+
+<canvas id="scene" aria-label="Animated 3D glass of iced coffee"></canvas>
+<div class="grain"></div>
+<div class="cursor" id="cursor"><span></span></div>
+
+<header class="nav">
+  <a href="#top" class="logo">SLOSH<em>.</em></a>
+  <nav>
+    <a href="#ritual">The pour</a>
+    <a href="#lab">Drinks</a>
+    <a href="#origins">Beans</a>
+    <a href="#guests">Receipts</a>
+    <a href="#visit">Visit</a>
+  </nav>
+  <button class="bag-btn magnetic" id="bagBtn">Bag <b id="bagCount">0</b></button>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero" data-scene="hero" data-bg="#F3E9D8" data-ink="#2A130A">
+  <h1 class="hero-back" aria-label="Don't just drink it.">
+    <span class="split">DON'T JUST</span>
+    <span class="split big">drink it</span>
+  </h1>
+  <div class="hero-front">
+    <p class="hero-pour">pour it.</p>
+  </div>
+  <div class="hero-note">
+    <p class="mono">Small-batch iced coffee bar</p>
+    <p>Scroll and you’re the barista. Grab the glass and give it a shake — it sloshes.</p>
+    <a href="#ritual" class="btn magnetic">Start pouring <span>↓</span></a>
+    <a href="#maker" class="mono byline">made by Garv Jain ↘</a>
+  </div>
+  <div class="stamp" aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <defs><path id="circ" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/></defs>
+      <text><textPath href="#circ" textLength="470">SHAKE ME • ROASTED MONDAY • POURED BY YOU •</textPath></text>
+    </svg>
+    <span>↔</span>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker" aria-hidden="true"><div class="ticker-track" data-ticker>
+  <span>dark cocoa</span><i>✺</i><span>burnt honey</span><i>✺</i><span>ripe cherry</span><i>✺</i><span>oat cloud</span><i>✺</i><span>salted caramel</span><i>✺</i>
+</div></div>
+
+<!-- RITUAL -->
+<section class="ritual" id="ritual" data-scene="ritual" data-bg="#22100A" data-ink="#F3E9D8">
+  <div class="ritual-stick">
+    <div class="ritual-copy">
+      <p class="mono kicker">The pour, in four moves</p>
+      <div class="steps">
+        <article class="step on"><span class="num">01</span><h2>Drop the ice</h2><p>Six slow-frozen cubes. Big ones melt lazily, so the last sip tastes like the first.</p></article>
+        <article class="step"><span class="num">02</span><h2>Flood it dark</h2><p>A double ristretto, pulled at 93°C, hits the cold and locks in the cocoa.</p></article>
+        <article class="step"><span class="num">03</span><h2>Let milk wander</h2><p>Poured low and slow. Don’t stir — the marbling is the best part.</p></article>
+        <article class="step"><span class="num">04</span><h2>Crown &amp; stab</h2><p>A cap of salted cold foam, one striped straw, and it’s yours.</p></article>
+      </div>
+      <div class="progress"><i id="ritualBar"></i></div>
+    </div>
+    <div class="gauge mono">
+      <div><small>volume</small><b id="gMl">0</b><small>ml</small></div>
+      <div><small>temp</small><b id="gTemp">-6</b><small>°C</small></div>
+      <div><small>strength</small><b id="gStr">0</b><small>%</small></div>
+    </div>
+    <p class="ritual-giant" id="ritualGiant" aria-hidden="true">clink</p>
+  </div>
+</section>
+
+<!-- LAB -->
+<section class="lab" id="lab" data-scene="lab" data-bg="#FF5A1F" data-ink="#2A0E04">
+  <div class="lab-head">
+    <h2 class="display reveal">Pick your<br><em>weather</em></h2>
+    <p class="reveal">Every drink is a different forecast. Tap one and watch the glass change its mind.</p>
+  </div>
+  <div class="lab-grid">
+    <ul class="drinks" id="drinks"></ul>
+    <div class="lab-stage" id="labStage"><span class="mono">drag the glass ↔</span></div>
+    <div class="ticket reveal">
+      <p class="mono">order slip nº <span id="orderNo">0427</span></p>
+      <h3 id="tName">Monsoon Latte</h3>
+      <p id="tDesc" class="t-desc"></p>
+      <label class="mono" for="cupName">name on the cup</label>
+      <input id="cupName" maxlength="12" placeholder="your name" autocomplete="off">
+      <p class="mono">extras</p>
+      <div class="extras" id="extras">
+        <button data-x="shot" data-p="0.9" aria-pressed="false">+ shot</button>
+        <button data-x="foam" data-p="0.7" aria-pressed="false">+ foam</button>
+        <button data-x="ice" data-p="0" aria-pressed="false">extra ice</button>
+        <button data-x="oat" data-p="0.6" aria-pressed="false">oat milk</button>
+      </div>
+      <div class="total"><span class="mono">total</span><b id="tPrice">$5.60</b></div>
+      <button class="btn wide magnetic" id="addBtn">Drop it in the bag</button>
+    </div>
+  </div>
+</section>
+
+<!-- ORIGINS -->
+<section class="origins" id="origins" data-scene="origins" data-bg="#A92318" data-ink="#FFF1DC">
+  <div class="origins-head">
+    <h2 class="display reveal">Taste the<br><em>place</em></h2>
+    <p class="reveal">Four farms, four bags. Pick one and see what’s hiding inside the cup.</p>
+  </div>
+  <div class="origins-grid">
+    <div class="farm-list" id="farms"></div>
+    <div class="origin-wrap">
+      <p class="farm-giant" id="farmGiant" aria-hidden="true">Huila</p>
+      <div class="origin-stage" id="originStage"><span class="mono">drag to spin the bag ↔</span></div>
+    </div>
+    <div class="farm-info">
+      <p class="mono" id="fAlt"></p>
+      <h3 id="fName"></h3>
+      <p id="fStory"></p>
+      <ul class="meters" id="meters"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- RECEIPTS -->
+<section class="guests" id="guests" data-scene="off" data-bg="#3A1C10" data-ink="#F3E9D8">
+  <h2 class="display center reveal">Kept the <em>receipt</em></h2>
+  <p class="center reveal">Regulars scribble on them. We hang them up. Give one a flick.</p>
+  <div class="line-wrap">
+    <svg class="string" viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M0,6 Q500,62 1000,6"/></svg>
+    <div class="receipts" id="receipts"></div>
+  </div>
+</section>
+
+<!-- VISIT -->
+<section class="visit" id="visit" data-scene="visit" data-bg="#F3E9D8" data-ink="#2A130A">
+  <p class="mono status" id="status"></p>
+  <div class="visit-hero">
+  <h2 class="mega" id="mega"><span>come</span><span>spill</span><span>some.</span></h2>
+  <div class="visit-stage" id="visitStage" aria-hidden="true"></div>
+  </div>
+  <div class="visit-grid">
+    <div><p class="mono">find us</p><p>14 Ferment Lane<br>Old Harbour Quarter</p></div>
+    <div><p class="mono">hours</p><p>Mon–Fri 7:00–19:00<br>Sat–Sun 8:00–21:00</p></div>
+    <div><p class="mono">say hi</p><p>hello@slosh.example<br>Click anywhere here to leave a coffee ring.</p></div>
+  </div>
+  <div class="maker" id="maker">
+    <p class="maker-name"><span class="mono">designed &amp; built by</span>Garv Jain</p>
+    <ul class="maker-links">
+      <li><a class="magnetic" href="https://github.com/garvjain7/" target="_blank" rel="noopener me">GitHub <span aria-hidden="true">↗</span></a></li>
+      <li><a class="magnetic" href="https://leetcode.com/u/garvjain07/" target="_blank" rel="noopener me">LeetCode <span aria-hidden="true">↗</span></a></li>
+      <li><a class="magnetic" href="https://linkedin.com/in/garvjain7" target="_blank" rel="noopener me">LinkedIn <span aria-hidden="true">↗</span></a></li>
+    </ul>
+  </div>
+  <footer class="mono"><span>© Garv Jain · SLOSH, a concept coffee bar</span><a href="#top">refill ↑</a></footer>
+</section>
+</main>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head"><h3>Your bag</h3><button id="closeBag" aria-label="Close bag">✕</button></div>
+  <ul id="bagList"></ul>
+  <div class="total"><span class="mono">total</span><b id="bagTotal">$0.00</b></div>
+  <button class="btn wide" id="checkout">Checkout</button>
+  <p class="mono note" id="checkNote"></p>
+</aside>
+
+<script type="module" src="/main.js"></script>
+</body>
+</html>
