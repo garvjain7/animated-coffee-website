@@ -389,13 +389,43 @@
     let lastScroll = scrollY;
 
     /* ---------- where the glass sits in each section ---------- */
+    const heroElement = document.querySelector('.hero');
+    const labGrid = document.querySelector('.lab-grid');
+    const labStage = document.getElementById('labStage');
+    function stagePose(el, topOverride) {
+      const r = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(el).paddingTop) || 0;
+      const h = r.height - pad;
+      const top = topOverride ?? r.top;
+      const cx = (r.left + r.width / 2) / W * 2 - 1;
+      const cy = -((top + pad + h * 0.56) / H * 2 - 1);
+      return [cx, cy, Math.min(h * 0.62, r.width * 1.1, H * 0.62) / H];
+    }
     function pose() {
       const narrow = W < 760, m = Cup.mode;
       // x, y in half-viewport units, height as a fraction of the viewport
+      // One continuous scroll path crosses the ticker and menu heading.
+      // Use the same endpoints in both directions, including before lab becomes active.
+      const heroBottom = heroElement.getBoundingClientRect().bottom;
+      const gridTop = labGrid.getBoundingClientRect().top;
+      const startLine = H * 0.78, endLine = H * (narrow ? 0.08 : 0.20);
+      if (heroBottom <= startLine && gridTop >= endLine) {
+        const distance = gridTop - heroBottom + startLine - endLine;
+        const progress = Math.min(1, Math.max(0, (startLine - heroBottom) / Math.max(1, distance)));
+        const eased = progress * progress * (3 - 2 * progress);
+        const from = narrow ? [0, 0, 0.34] : [0, -0.14, 0.53];
+        const to = stagePose(labStage, endLine);
+        const result = from.map((v, i) => v + (to[i] - v) * eased);
+        // Match the menu stage's scroll velocity at the handoff. Its top moves
+        // one pixel per scroll pixel until the sticky stage reaches its edge.
+        result[1] += (progress ** 3 - progress ** 2) * (2 * distance / H);
+        return result;
+      }
       if (m === 'hero') return narrow ? [0, 0.0, 0.34] : [0, -0.14, 0.53];
       if (m === 'ritual') return narrow ? [0, 0.2, 0.34] : [0.2, -0.1, 0.55];
       if (m === 'lab' || m === 'visit') {
         const el = document.getElementById(m === 'lab' ? 'labStage' : 'visitStage');
+        if (m === 'lab') return stagePose(el);
         const r = el.getBoundingClientRect();
         const pad = parseFloat(getComputedStyle(el).paddingTop) || 0;   // room for the nav
         const h = r.height - pad;
@@ -416,8 +446,7 @@
     };
     const tmpC = new THREE.Color();
     let tx = 0, txv = 0, tz = 0, tzv = 0, agit = 0;
-    let anchoredIn = null, prevMode = 'hero', t = 0, last = performance.now(), lastIce = 0, beanAlpha = 1;
-    const heroElement = document.querySelector('.hero');
+    let prevMode = 'hero', t = 0, last = performance.now(), lastIce = 0, beanAlpha = 1;
     const beanTextZones = [...document.querySelectorAll('.hero-note, .nav, .stamp')];
     const beanPoint = new THREE.Vector3();
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -493,12 +522,7 @@
       // placement
       const [px, py, frac] = pose();
       const gx = px * halfW, gy = py * halfH, gs = frac * 2 * halfH / 3.15;
-      const anchored = Cup.mode === 'lab' || Cup.mode === 'visit';
-      if (anchoredIn !== Cup.mode) {
-        if (anchored && Math.hypot(gx - cur.x, gy - cur.y) < 0.2) anchoredIn = Cup.mode;
-        else if (!anchored) anchoredIn = null;
-      }
-      const follow = anchoredIn === Cup.mode ? 1 : anchored ? 1 - Math.exp(-dt * 10) : kp;
+      const follow = kp;
       cur.x += (gx - cur.x) * follow;
       cur.y += (gy - cur.y) * follow;
       cur.s += (gs - cur.s) * follow;
