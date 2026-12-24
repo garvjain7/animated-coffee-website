@@ -422,6 +422,9 @@
     const tmpC = new THREE.Color();
     let tx = 0, txv = 0, tz = 0, tzv = 0, agit = 0;
     let anchoredIn = null, prevMode = 'hero', t = 0, last = performance.now(), lastIce = 0, beanAlpha = 1;
+    const heroElement = document.querySelector('.hero');
+    const beanTextZones = [...document.querySelectorAll('.hero-note, .nav, .stamp')];
+    const beanPoint = new THREE.Vector3();
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function want() {
@@ -442,7 +445,7 @@
 
     function frame(now) {
       requestAnimationFrame(frame);
-      const real = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, real); last = now;
+      const real = Math.max(0, Math.min(0.25, (now - last) / 1000)), dt = Math.min(0.05, real); last = now;
       if (document.hidden) return;
       t += dt; U.uTime.value = t;
       const k = 1 - Math.exp(-dt * 6), kp = 1 - Math.exp(-dt * 4.2);
@@ -561,8 +564,11 @@
       shadow.material.opacity = Cup.mode === 'ritual' ? 0.9 : 0.6;
 
       // beans drift, scatter from the cursor, and ride the scroll
-      const wantBeans = ['off', 'lab', 'origins'].includes(Cup.mode) ? 0 : 1;
+      const heroRect = heroElement.getBoundingClientRect();
+      const protectedRects = beanTextZones.map(el => el.getBoundingClientRect());
+      const wantBeans = Math.max(0, Math.min(1, (heroRect.bottom / H - 0.35) / 0.4));
       beanAlpha += (wantBeans - beanAlpha) * kp;
+      beans.visible = heroRect.bottom > 0 && heroRect.top < H;
       const scrollT = scrollY / H;
       bd.forEach((b, i) => {
         const depth = (12 - b.z) / 12;
@@ -575,7 +581,13 @@
         b.oy += ((dy / dist) * push - b.oy) * k;
         dummy.position.set(x + b.ox, y + b.oy, b.z);
         dummy.rotation.set(b.rx + t * b.spin * 0.6 + b.oy, b.ry + t * b.spin + b.ox * 2, b.ph);
-        dummy.scale.setScalar(b.s * beanAlpha * (W < 760 ? 0.7 : 1));
+        beanPoint.set(x + b.ox, y + b.oy, b.z).project(camera);
+        const beanX = (beanPoint.x + 1) * W / 2, beanY = (1 - beanPoint.y) * H / 2;
+        const margin = Math.max(18, b.s * H / 4);
+        const overlapsText = protectedRects.some(r => beanX > r.left - margin && beanX < r.right + margin
+          && beanY > r.top - margin && beanY < r.bottom + margin);
+        const inHero = beanY > Math.max(0, heroRect.top) + 24 && beanY < heroRect.bottom - 24;
+        dummy.scale.setScalar(inHero && !overlapsText ? b.s * beanAlpha * (W < 760 ? 0.7 : 1) : 0);
         dummy.updateMatrix();
         beans.setMatrixAt(i, dummy.matrix);
       });

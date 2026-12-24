@@ -16,13 +16,26 @@
   const start = performance.now();
   (function load() {
     const t = performance.now() - start;
-    const done = Cup.ready || Cup.failed || t > 7000;
-    const pct = done && t > 900 ? 100 : Math.min(92, Math.round(t / 14));
+    const done = Cup.ready || Cup.failed || t > 3500;
+    const minimum = reduce ? 0 : 1500;
+    const pct = done && t >= minimum ? 100
+      : Math.min(94, Math.round(94 * (1 - Math.pow(1 - Math.min(t / 1500, 1), 1.3))));
     $('#loaderPct').textContent = pct;
-    $('#loaderFill').style.height = pct + '%';
+    $('#loaderFill').style.transform = `scaleX(${pct / 100})`;
+    const surface = 280 - pct * 1.68;
+    $('#brewLevel').style.transform = `translateY(${surface}px)`;
+    const clipTop = Math.min(270, surface);
+    $('#brewClipRect').setAttribute('y', clipTop);
+    $('#brewClipRect').setAttribute('height', Math.max(0, 270 - clipTop));
+    const stream = `M151 82 Q145 100 150 ${Math.min(255, surface + 3)}`;
+    $('#brewStream').setAttribute('d', stream);
+    $('#brewStreamGlint').setAttribute('d', stream);
+    $('#loader').classList.toggle('brew-finished', pct === 100);
+    $('#brewPhase').textContent = pct < 45 ? 'Pouring coffee' : pct < 90 ? 'Swirling the cup' : 'Your cup is ready';
     if (pct === 100) {
-      setTimeout(() => { $('#loader').classList.add('done'); document.body.classList.add('ready'); }, 250);
-    } else setTimeout(load, 60);
+      if (!Cup.ready) document.body.classList.add('scene-fallback');
+      setTimeout(() => { $('#loader').classList.add('done'); document.body.classList.add('ready'); }, 130);
+    } else requestAnimationFrame(load);
   })();
 
   /* ---------- section theme + 3D mode ---------- */
@@ -34,6 +47,7 @@
     document.body.style.setProperty('--bg', bg);
     document.body.style.setProperty('--ink', farmSec ? farmTheme.ink : sec.dataset.ink);
     document.body.classList.toggle('lab-active', sec.dataset.scene === 'lab');
+    document.body.classList.toggle('hero-active', sec.dataset.scene === 'hero');
   }
 
   const steps = $$('.step');
@@ -77,7 +91,7 @@
   const megaSpans = $$('.mega span');
   (function tick() {
     const lvl = Cup.level || 0;
-    $('#gMl').textContent = Math.round(lvl * 420);
+    $('#gMl').textContent = Math.max(0, Math.round(lvl * 420));
     const p = Cup.ritual;
     $('#gTemp').textContent = p < 0.26 ? -6 : Math.round(-6 + 11 * Math.min(1, (p - 0.26) / 0.2) - 1 * Math.max(0, p - 0.5) * 4);
     const coffee = Math.min(1, Math.max(0, (p - 0.26) / 0.21)), milk = Math.min(1, Math.max(0, (p - 0.52) / 0.2));
@@ -117,20 +131,29 @@
 
   /* ---------- drink lab ---------- */
   const DRINKS = [
-    { name: 'Monsoon Latte', price: 5.6, bg: '#FF5A1F', desc: 'Double ristretto, jaggery syrup and cold milk in a slow storm.', coffee: '#2b0f04', mid: '#a8521c', milk: '#f0d3a6', foam: '#fbeacb', milkRatio: 0.55, foamAmt: 0.6 },
-    { name: 'Midnight Tonic', price: 5.2, bg: '#7D8CFF', desc: '18-hour cold brew over sparkling tonic with a blood-orange edge.', coffee: '#160500', mid: '#7a2a06', milk: '#e8892c', foam: '#ffd9a0', milkRatio: 0.42, foamAmt: 0.05 },
-    { name: 'Matcha Eclipse', price: 6.1, bg: '#F2B8C6', desc: 'Ceremonial matcha under a floating shot. Half sunrise, half 3 a.m.', coffee: '#33170a', mid: '#8d9b35', milk: '#cfe08a', foam: '#eef5c9', milkRatio: 0.7, foamAmt: 0.35 },
-    { name: 'Berry Riot', price: 5.9, bg: '#FFC857', desc: 'Strawberry compote, oat milk and an espresso that picks a fight.', coffee: '#3a0d10', mid: '#c2314a', milk: '#ffc9c4', foam: '#ffe9e4', milkRatio: 0.66, foamAmt: 0.55 },
-    { name: 'Ube Dusk', price: 6.0, bg: '#B9E3C6', desc: 'Purple yam cream, coconut and a dark roast sinking through it.', coffee: '#24100f', mid: '#6b3d8f', milk: '#c7a6ee', foam: '#efe3ff', milkRatio: 0.68, foamAmt: 0.7 }
+    { name: 'Monsoon Latte', price: 5.6, bg: '#FF5A1F', desc: 'Double ristretto, jaggery syrup and cold dairy milk. Smooth, sweet and cocoa-forward.', coffee: '#2b0f04', mid: '#a8521c', milk: '#f0d3a6', foam: '#fbeacb', milkRatio: 0.55, foamAmt: 0.6 },
+    { name: 'Midnight Tonic', price: 5.2, bg: '#7D8CFF', desc: '18-hour cold brew, sparkling tonic and blood orange. Crisp and lightly bitter.', coffee: '#160500', mid: '#7a2a06', milk: '#e8892c', foam: '#ffd9a0', milkRatio: 0.42, foamAmt: 0.05 },
+    { name: 'Matcha Eclipse', price: 6.1, bg: '#F2B8C6', desc: 'Ceremonial matcha and an espresso shot. Earthy, rich and caffeinated.', coffee: '#33170a', mid: '#8d9b35', milk: '#cfe08a', foam: '#eef5c9', milkRatio: 0.7, foamAmt: 0.35 },
+    { name: 'Berry Riot', price: 5.9, bg: '#FFC857', desc: 'Strawberry compote, oat milk and espresso. Fruity and creamy.', coffee: '#3a0d10', mid: '#c2314a', milk: '#ffc9c4', foam: '#ffe9e4', milkRatio: 0.66, foamAmt: 0.55 },
+    { name: 'Ube Dusk', price: 6.0, bg: '#B9E3C6', desc: 'Purple yam cream, coconut and dark-roast coffee. Mellow and nutty.', coffee: '#24100f', mid: '#6b3d8f', milk: '#c7a6ee', foam: '#efe3ff', milkRatio: 0.68, foamAmt: 0.7 }
   ];
   const extras = new Set();
   let pick = 0;
+  let size = 'regular';
   const list = $('#drinks');
   list.innerHTML = DRINKS.map((d, i) => `<li><button data-i="${i}" aria-pressed="${i === 0}" style="--c:${d.mid}"><span class="dot"></span><strong>${d.name}</strong><span class="price">${money(d.price)}</span></button></li>`).join('');
 
-  const price = () => DRINKS[pick].price + $$('#extras [aria-pressed="true"]').reduce((a, b) => a + +b.dataset.p, 0);
+  const price = () => DRINKS[pick].price + (size === 'large' ? 1.25 : 0) + $$('#extras [aria-pressed="true"]').reduce((a, b) => a + +b.dataset.p, 0);
   function apply() {
     const d = DRINKS[pick];
+    const oatButton = $('#extras [data-x="oat"]');
+    const oatBase = d.name === 'Berry Riot';
+    oatButton.disabled = oatBase || d.name === 'Midnight Tonic';
+    oatButton.textContent = oatBase ? 'Oat milk included' : d.name === 'Midnight Tonic' ? 'Oat milk unavailable' : 'Oat milk +$0.60';
+    if (oatButton.disabled && extras.has('oat')) {
+      extras.delete('oat');
+      oatButton.setAttribute('aria-pressed', 'false');
+    }
     const oat = extras.has('oat');
     Object.assign(Cup.drink, {
       coffee: d.coffee, mid: d.mid, milk: oat && pick === 0 ? '#e3bd84' : d.milk, foam: d.foam,
@@ -142,10 +165,16 @@
     $('#tName').textContent = d.name;
     $('#tDesc').textContent = d.desc;
     $('#tPrice').textContent = money(price());
+    $('#addPrice').textContent = money(price());
   }
   list.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    pick = +b.dataset.i;
+    const next = +b.dataset.i;
+    if (next !== pick) {
+      extras.clear();
+      $$('#extras button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    }
+    pick = next;
     $$('#drinks button').forEach(x => x.setAttribute('aria-pressed', x === b));
     labColor = DRINKS[pick].bg;
     if (current && current.dataset.scene === 'lab') theme(current);
@@ -159,61 +188,227 @@
     on ? extras.add(b.dataset.x) : extras.delete(b.dataset.x);
     apply(); Cup.shake(0.1);
   });
+  $$('.size-options button').forEach(b => b.addEventListener('click', () => {
+    size = b.dataset.size;
+    $$('.size-options button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    apply();
+    Cup.shake(0.08);
+  }));
   $('#cupName').addEventListener('input', e => { Cup.setName(e.target.value.trim()); Cup.shake(0.02); });
   apply();
 
-  /* ---------- bag ---------- */
-  const bag = [];
+  /* ---------- bag and order review ---------- */
+  const hoursFor = date => [0, 6].includes(date.getDay()) ? [8, 21] : [7, 19];
+  function openingWindow(date) {
+    const [open, close] = hoursFor(date);
+    const start = new Date(date), end = new Date(date);
+    start.setHours(open, 0, 0, 0); end.setHours(close, 0, 0, 0);
+    return [start, end];
+  }
+  function pickupSlots(now = new Date()) {
+    const slots = [];
+    const earliest = +now + 15 * 60 * 1000;
+    for (let day = 0; day < 7; day++) {
+      const date = new Date(now);
+      date.setDate(date.getDate() + day);
+      const [start, end] = openingWindow(date);
+      const first = Math.max(+start, Math.ceil(earliest / 900000) * 900000);
+      for (let time = first; time < +end; time += 900000) slots.push(time);
+    }
+    return slots;
+  }
+  function pickupLabel(time, now = new Date()) {
+    const date = new Date(time), tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const sameDay = (a, b) => a.toDateString() === b.toDateString();
+    const day = sameDay(date, now) ? 'Today' : sameDay(date, tomorrow) ? 'Tomorrow'
+      : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    return day + ' · ' + date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+  let availableSlots = [];
+  function renderPickupTimes(previous = '') {
+    const select = $('#pickupTime'), day = $('#pickupDay').value;
+    select.replaceChildren(...availableSlots.filter(time => {
+      const date = new Date(time); date.setHours(0, 0, 0, 0);
+      return String(+date) === day;
+    }).map(time => {
+      const option = document.createElement('option');
+      option.value = String(time);
+      option.textContent = new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return option;
+    }));
+    if ([...select.options].some(o => o.value === previous)) select.value = previous;
+  }
+  function fillPickupTimes() {
+    const daySelect = $('#pickupDay'), previousDay = daySelect.value;
+    const previousTime = $('#pickupTime').value, now = new Date();
+    availableSlots = pickupSlots(now);
+    const days = new Map();
+    availableSlots.forEach(time => {
+      const date = new Date(time); date.setHours(0, 0, 0, 0);
+      if (!days.has(+date)) days.set(+date, pickupLabel(time, now).split(' · ')[0]);
+    });
+    daySelect.replaceChildren(...[...days].map(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = String(value); option.textContent = label; return option;
+    }));
+    if ([...daySelect.options].some(o => o.value === previousDay)) daySelect.value = previousDay;
+    renderPickupTimes(previousTime);
+  }
+  $('#pickupDay').addEventListener('change', () => renderPickupTimes());
+  function refreshHours() {
+    const now = new Date(), [start, end] = openingWindow(now);
+    const isOpen = now >= start && now < end;
+    let next = start;
+    if (!isOpen && now >= end) {
+      const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+      [next] = openingWindow(tomorrow);
+    }
+    const closeTime = end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const text = isOpen ? 'Open now · until ' + closeTime : 'Closed · opens ' + pickupLabel(next, now);
+    for (const el of [$('#menuStatus'), $('#status')]) {
+      el.textContent = text;
+      el.classList.toggle('is-closed', !isOpen);
+    }
+  }
+  refreshHours();
+  setInterval(refreshHours, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHours(); });
+  $('#pickupName').addEventListener('input', e => e.target.setCustomValidity(''));
+  $('#pickupPhone').addEventListener('input', e => e.target.setCustomValidity(''));
+  const storageKey = 'slosh-bag-v1';
+  let bag = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(saved)) bag = saved.filter(x => x && DRINKS.some(d => d.name === x.name)
+      && typeof x.price === 'number' && Number.isFinite(x.price) && x.price > 0
+      && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 20 && typeof x.detail === 'string');
+  } catch { /* Storage can be unavailable. */ }
   const drawer = $('#drawer');
-  const openBag = o => { drawer.classList.toggle('open', o); drawer.setAttribute('aria-hidden', !o); };
+  function saveBag() {
+    try { localStorage.setItem(storageKey, JSON.stringify(bag)); } catch { /* Keep the in-memory bag. */ }
+  }
+  function showView(view) {
+    $('#bagView').hidden = view !== 'bag';
+    $('#reviewForm').hidden = view !== 'review';
+    $('#confirmation').hidden = view !== 'confirmation';
+    $('#bagTitle').textContent = view === 'review' ? 'Pickup details' : view === 'confirmation' ? 'Thank you' : 'Your order';
+  }
+  function openBag(open) {
+    if (open && !drawer.open) { showView('bag'); drawer.showModal(); }
+    if (!open && drawer.open) drawer.close();
+  }
+  const bagTotal = () => bag.reduce((sum, item) => sum + item.price * item.qty, 0);
   function drawBag() {
-    $('#bagCount').textContent = bag.length;
-    $('#bagTotal').textContent = money(bag.reduce((a, b) => a + b.price, 0));
+    $('#bagCount').textContent = bag.reduce((sum, item) => sum + item.qty, 0);
+    $('#bagTotal').textContent = money(bagTotal());
+    $('#checkout').disabled = !bag.length;
     const ul = $('#bagList');
-    ul.textContent = '';
-    if (!bag.length) ul.innerHTML = '<li>Nothing poured yet.</li>';
+    ul.replaceChildren();
+    if (!bag.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Your order is empty. Choose a drink from the menu.';
+      ul.append(empty);
+    }
     bag.forEach((item, i) => {
       const li = document.createElement('li');
-      const left = document.createElement('div'), right = document.createElement('div');
-      left.innerHTML = '<strong></strong><small></small>';
-      left.firstChild.textContent = item.name;
-      left.lastChild.textContent = item.detail;
-      right.innerHTML = `${money(item.price)}<br><button data-i="${i}">remove</button>`;
-      li.append(left, right);
+      const info = document.createElement('div');
+      const title = document.createElement('strong');
+      const detail = document.createElement('small');
+      title.textContent = item.name;
+      detail.textContent = item.detail;
+      info.append(title, detail);
+      const controls = document.createElement('div');
+      controls.className = 'quantity';
+      for (const [label, delta] of [['−', -1], ['+', 1]]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.dataset.i = i;
+        button.dataset.delta = delta;
+        button.setAttribute('aria-label', (delta < 0 ? 'Remove one ' : 'Add one ') + item.name);
+        if (delta > 0 && item.qty >= 20) button.disabled = true;
+        controls.append(button);
+        if (delta < 0) {
+          const count = document.createElement('span');
+          count.textContent = item.qty;
+          controls.append(count);
+        }
+      }
+      const amount = document.createElement('b');
+      amount.textContent = money(item.price * item.qty);
+      const right = document.createElement('div');
+      right.className = 'bag-item-right';
+      right.append(amount, controls);
+      li.append(info, right);
       ul.append(li);
     });
   }
-  $('#addBtn').addEventListener('click', e => {
+  $('#addBtn').addEventListener('click', () => {
     const who = $('#cupName').value.trim();
-    bag.push({ name: DRINKS[pick].name, price: price(), detail: [who && 'for ' + who, ...extras].filter(Boolean).join(' · ') });
-    $('#orderNo').textContent = String(427 + bag.length).padStart(4, '0');
-    $('#checkNote').textContent = '';
+    const labels = { shot: 'Extra shot', foam: 'Cold foam', ice: 'Extra ice', oat: 'Oat milk' };
+    const detail = [size === 'large' ? 'Large · 500 ml' : 'Regular · 350 ml',
+      ...Object.keys(labels).filter(x => extras.has(x)).map(x => labels[x]), who && 'For ' + who].filter(Boolean).join(' · ');
+    const name = DRINKS[pick].name;
+    const existing = bag.find(x => x.name === name && x.detail === detail && x.qty < 20);
+    if (existing) existing.qty++;
+    else bag.push({ name, detail, price: price(), qty: 1 });
+    saveBag(); drawBag();
     Cup.shake(0.3); Cup.splash();
-    // a bean hops from the button into the bag
-    const from = e.currentTarget.getBoundingClientRect(), to = $('#bagBtn').getBoundingClientRect();
-    const bean = document.createElement('i');
-    bean.className = 'fly';
-    document.body.append(bean);
-    const x0 = from.left + from.width / 2, y0 = from.top, x1 = to.left + to.width / 2, y1 = to.top;
-    bean.animate([
-      { transform: `translate(${x0}px,${y0}px) rotate(0)` },
-      { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 140}px) rotate(360deg)`, offset: 0.5 },
-      { transform: `translate(${x1}px,${y1}px) rotate(720deg) scale(.4)` }
-    ], { duration: 750, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => {
-      bean.remove(); drawBag();
-      const b = $('#bagBtn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-    };
+    const button = $('#bagBtn');
+    button.classList.remove('pop'); void button.offsetWidth; button.classList.add('pop');
+    openBag(true);
   });
-  $('#bagBtn').addEventListener('click', () => openBag(!drawer.classList.contains('open')));
+  $('#bagBtn').addEventListener('click', () => openBag(true));
   $('#closeBag').addEventListener('click', () => openBag(false));
-  addEventListener('keydown', e => e.key === 'Escape' && openBag(false));
+  $('#continueShop').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
   $('#bagList').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    bag.splice(+b.dataset.i, 1); drawBag();
+    const button = e.target.closest('button[data-delta]');
+    if (!button) return;
+    const i = +button.dataset.i;
+    bag[i].qty += +button.dataset.delta;
+    if (bag[i].qty <= 0) bag.splice(i, 1);
+    saveBag(); drawBag();
+    $('#closeBag').focus();
   });
   $('#checkout').addEventListener('click', () => {
-    $('#checkNote').textContent = bag.length ? 'Demo site — no payment is taken.' : 'Add a drink first.';
+    if (!bag.length) return;
+    fillPickupTimes();
+    const list = $('#reviewList');
+    list.replaceChildren();
+    bag.forEach(item => {
+      const li = document.createElement('li');
+      li.textContent = item.qty + ' × ' + item.name + ' · ' + money(item.price * item.qty);
+      list.append(li);
+    });
+    $('#reviewTotal').textContent = money(bagTotal());
+    showView('review');
+    $('#pickupName').focus();
   });
+  $('#backBag').addEventListener('click', () => showView('bag'));
+  $('#reviewForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!bag.length) { showView('bag'); return; }
+    const name = $('#pickupName'), phone = $('#pickupPhone'), time = $('#pickupTime');
+    const digits = phone.value.replace(/\D/g, '');
+    name.setCustomValidity(name.value.trim() ? '' : 'Enter a pickup name.');
+    phone.setCustomValidity(/^[+\d\s().-]+$/.test(phone.value) && digits.length >= 7 && digits.length <= 15
+      ? '' : 'Enter a valid phone number with 7–15 digits.');
+    if (!e.currentTarget.reportValidity()) return;
+    if (!pickupSlots().includes(Number(time.value))) {
+      fillPickupTimes();
+      $('#pickupHelp').textContent = 'That time has passed. Please select an available pickup time.';
+      time.focus(); return;
+    }
+    const number = (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5)).toUpperCase();
+    $('#confirmNumber').textContent = '#S-' + number;
+    $('#confirmDetails').textContent = name.value.trim() + ' · ' + pickupLabel(Number(time.value));
+    $('#pickupHelp').textContent = 'Pay at the counter. This frontend preview does not send orders.';
+    bag = []; saveBag(); drawBag();
+    $('#reviewForm').reset();
+    showView('confirmation');
+  });
+  $('#finishOrder').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
   drawBag();
 
   /* ---------- farms ---------- */
@@ -301,12 +496,6 @@
   })();
 
   /* ---------- visit: open/closed + coffee rings ---------- */
-  const d = new Date(), weekend = d.getDay() % 6 === 0;
-  const [o, c] = weekend ? [8, 21] : [7, 19];
-  const open = d.getHours() >= o && d.getHours() < c;
-  const st = $('#status');
-  st.textContent = open ? `Open now — last pour at ${c}:00` : `Closed right now — kettle’s back on at ${d.getHours() < o ? o : ([5, 6].includes(d.getDay()) ? 8 : 7)}:00`;
-  if (!open) st.style.setProperty('--dot', '#d8431f');
   const rings = [];
   $('#visit').addEventListener('click', e => {
     if (e.target.closest('a')) return;

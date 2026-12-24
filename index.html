@@ -9,31 +9,92 @@
 </head>
 <body>
 
-<div class="loader" id="loader">
-  <div class="loader-cup"><i id="loaderFill"></i></div>
-  <p><span id="loaderPct">0</span>% brewed</p>
+<div class="loader" id="loader" aria-label="Preparing SLOSH">
+  <div class="brew-mark" aria-hidden="true">
+    <svg viewBox="0 0 300 300" class="brew-art">
+      <defs>
+        <clipPath id="brewGlass"><path d="M91 112 L105 250 Q150 270 195 250 L209 112 Z"/></clipPath>
+        <clipPath id="brewFillClip"><rect id="brewClipRect" x="85" y="270" width="130" height="0"/></clipPath>
+        <linearGradient id="brewLiquid" x2=".2" y2="1">
+          <stop stop-color="#e69a53"/><stop offset=".46" stop-color="#a94e23"/><stop offset="1" stop-color="#63270f"/>
+        </linearGradient>
+        <linearGradient id="brewPotInk" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#76503a"/><stop offset=".45" stop-color="#3b241a"/><stop offset="1" stop-color="#25130c"/>
+        </linearGradient>
+        <radialGradient id="brewGlow"><stop stop-color="#e8914e" stop-opacity=".16"/><stop offset="1" stop-color="#e8914e" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="150" cy="160" r="125" fill="url(#brewGlow)"/>
+      <circle class="brew-orbit" cx="150" cy="150" r="138"/>
+      <g clip-path="url(#brewGlass)">
+        <g id="brewLevel"><path class="brew-wave" d="M-30 0 Q0 -8 30 0 T90 0 T150 0 T210 0 T270 0 T330 0 V210 H-30 Z" fill="url(#brewLiquid)"/></g>
+        <g clip-path="url(#brewFillClip)">
+          <path class="brew-marble" d="M164 112 C112 146 191 159 142 188 S169 218 127 254"/>
+          <path class="brew-marble fine" d="M175 116 C130 148 198 164 154 190 S180 224 143 258"/>
+        </g>
+        <g class="brew-ice">
+          <rect x="106" y="119" width="31" height="26" rx="5" transform="rotate(-14 121 132)"/>
+          <rect x="142" y="114" width="31" height="27" rx="5" transform="rotate(13 157 128)"/>
+          <rect x="170" y="124" width="26" height="24" rx="5" transform="rotate(-10 183 136)"/>
+        </g>
+      </g>
+      <g class="brew-pot">
+        <path d="M165 47 Q189 31 211 43 L220 64 Q200 85 174 76 L151 84 L164 64 Z"/>
+        <path d="M211 46 Q237 39 236 57 Q234 69 218 67" fill="none"/>
+        <path class="pot-shine" d="M174 48 Q192 39 204 46"/>
+      </g>
+      <path id="brewStream" class="brew-stream" d="M151 82 Q145 100 150 245"/>
+      <path id="brewStreamGlint" class="brew-stream-glint" d="M151 82 Q145 100 150 245"/>
+      <path class="brew-outline" d="M91 112 L105 250 Q150 270 195 250 L209 112 M91 112 Q150 99 209 112 Q150 125 91 112 M105 256 Q150 274 195 256"/>
+      <path class="brew-glass-shine" d="M98 131 L109 237"/>
+      <g class="brew-steam"><path d="M109 100 Q98 88 110 74 T108 52"/><path d="M132 99 Q121 86 133 72 T131 48"/></g>
+    </svg>
+  </div>
+  <p class="brew-brand">SLOSH<span>.</span></p>
+  <div class="brew-status"><span id="brewPhase">Pouring coffee</span><span><b id="loaderPct">0</b>%</span></div>
+  <div class="brew-track" aria-hidden="true"><i id="loaderFill"></i></div>
 </div>
 
 <canvas id="scene" aria-label="Animated 3D glass of iced coffee"></canvas>
+<svg class="art-defs" aria-hidden="true" width="0" height="0"><defs>
+  <linearGradient id="cupArtFill" x2=".3" y2="1"><stop stop-color="#71391f"/><stop offset=".48" stop-color="#bd7441"/><stop offset=".72" stop-color="#e1b67c"/><stop offset="1" stop-color="#f0d3a6"/></linearGradient>
+  <symbol id="cupArt" viewBox="0 0 240 340">
+    <ellipse cx="120" cy="319" rx="73" ry="11" fill="#2a130a" opacity=".16"/>
+    <path d="M151 91 L174 15" stroke="#f3e9d8" stroke-width="13"/>
+    <path d="M151 91 L174 15" stroke="#ff5a1f" stroke-width="10" stroke-dasharray="12 12"/>
+    <path d="M43 86 L63 294 Q120 323 177 294 L197 86 Z" fill="url(#cupArtFill)" stroke="#54301e" stroke-width="3"/>
+    <ellipse cx="120" cy="86" rx="77" ry="18" fill="#f2d6a5" stroke="#54301e" stroke-width="3"/>
+    <g fill="#fff4df" opacity=".65" stroke="#a67a55" stroke-width="1.5">
+      <rect x="66" y="67" width="36" height="29" rx="6" transform="rotate(-15 84 82)"/>
+      <rect x="107" y="61" width="38" height="31" rx="6" transform="rotate(12 126 76)"/>
+      <rect x="146" y="74" width="32" height="25" rx="6" transform="rotate(-10 162 85)"/>
+    </g>
+    <path d="M52 111 L69 275" stroke="#fff4df" opacity=".5" stroke-width="5" stroke-linecap="round"/>
+    <text x="120" y="209" text-anchor="middle" fill="#fff4df" font-family="Georgia,serif" font-weight="bold" font-style="italic" font-size="29">SLOSH.</text>
+  </symbol>
+</defs></svg>
 <div class="grain"></div>
 <div class="cursor" id="cursor"><span></span></div>
 
 <header class="nav">
   <a href="#top" class="logo">SLOSH<em>.</em></a>
   <nav>
+    <a href="#drinks">Menu</a>
     <a href="#ritual">The pour</a>
-    <a href="#lab">Drinks</a>
     <a href="#origins">Beans</a>
-    <a href="#guests">Receipts</a>
+    <a href="#guests">Reviews</a>
     <a href="#visit">Visit</a>
   </nav>
-  <button class="bag-btn magnetic" id="bagBtn">Bag <b id="bagCount">0</b></button>
+  <div class="nav-actions">
+    <a class="order-link magnetic" href="#drinks">Order <span aria-hidden="true">↓</span></a>
+    <button class="bag-btn magnetic" id="bagBtn">Your order <b id="bagCount">0</b></button>
+  </div>
 </header>
 
 <main id="top">
 
 <!-- HERO -->
 <section class="hero" data-scene="hero" data-bg="#F3E9D8" data-ink="#2A130A">
+  <svg class="fallback-cup hero-fallback" viewBox="0 0 240 340" aria-hidden="true"><use href="#cupArt"/></svg>
   <h1 class="hero-back" aria-label="Don't just drink it.">
     <span class="split">DON'T JUST</span>
     <span class="split big">drink it</span>
@@ -43,8 +104,8 @@
   </div>
   <div class="hero-note">
     <p class="mono">Small-batch iced coffee bar</p>
-    <p>Scroll and you’re the barista. Grab the glass and give it a shake — it sloshes.</p>
-    <a href="#ritual" class="btn magnetic">Start pouring <span>↓</span></a>
+    <p>Small-batch iced coffee, made your way. Explore the menu and build your order.</p>
+    <a href="#drinks" class="btn magnetic">Explore menu <span>↓</span></a>
     <a href="#maker" class="mono byline">made by Garv Jain ↘</a>
   </div>
   <div class="stamp" aria-hidden="true">
@@ -60,6 +121,53 @@
 <div class="ticker" aria-hidden="true"><div class="ticker-track" data-ticker>
   <span>dark cocoa</span><i>✺</i><span>burnt honey</span><i>✺</i><span>ripe cherry</span><i>✺</i><span>oat cloud</span><i>✺</i><span>salted caramel</span><i>✺</i>
 </div></div>
+
+<!-- LAB -->
+<section class="lab" id="lab" data-scene="lab" data-bg="#FF5A1F" data-ink="#2A0E04">
+  <div class="lab-head">
+    <h2 class="display reveal">Coffee<br><em>menu</em></h2>
+    <div class="menu-guide reveal">
+      <svg class="guide-art" viewBox="0 0 92 92" aria-hidden="true">
+        <circle cx="46" cy="46" r="42" class="guide-ring"/>
+        <path d="M20 31 L25 64 Q36 70 47 64 L52 31 Z" class="guide-glass"/>
+        <path d="M22 43 Q31 39 37 44 T50 43 L47 63 Q36 69 25 63 Z" class="guide-coffee"/>
+        <path d="M39 31 L44 18" class="guide-straw"/>
+        <ellipse cx="36" cy="31" rx="16" ry="4" class="guide-rim"/>
+        <g class="guide-sliders">
+          <path d="M58 35 H73 M58 45 H76 M58 55 H72"/>
+          <circle cx="64" cy="35" r="3"/><circle cx="70" cy="45" r="3"/><circle cx="63" cy="55" r="3"/>
+        </g>
+      </svg>
+      <p class="mono menu-status" id="menuStatus"></p>
+      <p class="guide-copy"><strong>Choose a drink</strong> to see its ingredients and customize your cup.</p>
+    </div>
+  </div>
+  <div class="lab-grid">
+    <ul class="drinks" id="drinks" aria-label="Coffee drinks"></ul>
+    <div class="lab-stage" id="labStage"><svg class="fallback-cup" viewBox="0 0 240 340" aria-hidden="true"><use href="#cupArt"/></svg><span class="mono">Live cup preview</span></div>
+    <div class="ticket reveal">
+      <p class="mono">Your cup</p>
+      <h3 id="tName">Monsoon Latte</h3>
+      <p id="tDesc" class="t-desc"></p>
+      <label class="mono" for="cupName">Name on cup · optional</label>
+      <input id="cupName" maxlength="12" placeholder="Your name" autocomplete="off">
+      <fieldset class="size-options"><legend class="mono">Size</legend>
+        <button type="button" data-size="regular" aria-pressed="true">Regular · 350 ml</button>
+        <button type="button" data-size="large" aria-pressed="false">Large · 500 ml +$1.25</button>
+      </fieldset>
+      <p class="mono">Customize</p>
+      <div class="extras" id="extras">
+        <button data-x="shot" data-p="0.9" aria-pressed="false">Extra shot +$0.90</button>
+        <button data-x="foam" data-p="0.7" aria-pressed="false">Cold foam +$0.70</button>
+        <button data-x="ice" data-p="0" aria-pressed="false">Extra ice</button>
+        <button data-x="oat" data-p="0.6" aria-pressed="false">Oat milk +$0.60</button>
+      </div>
+      <p class="cup-hint">Tap an option to add or remove it. Check ingredients for dairy and other allergens.</p>
+      <div class="total"><span class="mono">total</span><b id="tPrice">$5.60</b></div>
+      <button class="btn wide magnetic" id="addBtn">Add to order · <span id="addPrice">$5.60</span></button>
+    </div>
+  </div>
+</section>
 
 <!-- RITUAL -->
 <section class="ritual" id="ritual" data-scene="ritual" data-bg="#22100A" data-ink="#F3E9D8">
@@ -80,34 +188,6 @@
       <div><small>strength</small><b id="gStr">0</b><small>%</small></div>
     </div>
     <p class="ritual-giant" id="ritualGiant" aria-hidden="true">clink</p>
-  </div>
-</section>
-
-<!-- LAB -->
-<section class="lab" id="lab" data-scene="lab" data-bg="#FF5A1F" data-ink="#2A0E04">
-  <div class="lab-head">
-    <h2 class="display reveal">Pick your<br><em>weather</em></h2>
-    <p class="reveal">Every drink is a different forecast. Tap one and watch the glass change its mind.</p>
-  </div>
-  <div class="lab-grid">
-    <ul class="drinks" id="drinks"></ul>
-    <div class="lab-stage" id="labStage"><span class="mono">drag the glass ↔</span></div>
-    <div class="ticket reveal">
-      <p class="mono">order slip nº <span id="orderNo">0427</span></p>
-      <h3 id="tName">Monsoon Latte</h3>
-      <p id="tDesc" class="t-desc"></p>
-      <label class="mono" for="cupName">name on the cup</label>
-      <input id="cupName" maxlength="12" placeholder="your name" autocomplete="off">
-      <p class="mono">extras</p>
-      <div class="extras" id="extras">
-        <button data-x="shot" data-p="0.9" aria-pressed="false">+ shot</button>
-        <button data-x="foam" data-p="0.7" aria-pressed="false">+ foam</button>
-        <button data-x="ice" data-p="0" aria-pressed="false">extra ice</button>
-        <button data-x="oat" data-p="0.6" aria-pressed="false">oat milk</button>
-      </div>
-      <div class="total"><span class="mono">total</span><b id="tPrice">$5.60</b></div>
-      <button class="btn wide magnetic" id="addBtn">Drop it in the bag</button>
-    </div>
   </div>
 </section>
 
@@ -134,8 +214,8 @@
 
 <!-- RECEIPTS -->
 <section class="guests" id="guests" data-scene="off" data-bg="#3A1C10" data-ink="#F3E9D8">
-  <h2 class="display center reveal">Kept the <em>receipt</em></h2>
-  <p class="center reveal">Regulars scribble on them. We hang them up. Give one a flick.</p>
+  <h2 class="display center reveal">Reviews</h2>
+  <p class="center reveal">Kept the receipt. Regulars scribble on them. Give one a flick.</p>
   <div class="line-wrap">
     <svg class="string" viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M0,6 Q500,62 1000,6"/></svg>
     <div class="receipts" id="receipts"></div>
@@ -166,13 +246,36 @@
 </section>
 </main>
 
-<aside class="drawer" id="drawer" aria-hidden="true">
-  <div class="drawer-head"><h3>Your bag</h3><button id="closeBag" aria-label="Close bag">✕</button></div>
+<dialog class="drawer" id="drawer" aria-labelledby="bagTitle">
+  <div class="drawer-head"><h3 id="bagTitle">Your order</h3><button id="closeBag" aria-label="Close order">✕</button></div>
+  <div id="bagView" class="bag-view">
   <ul id="bagList"></ul>
   <div class="total"><span class="mono">total</span><b id="bagTotal">$0.00</b></div>
+  <p class="mono order-payment">Pickup · Pay at counter</p>
   <button class="btn wide" id="checkout">Checkout</button>
-  <p class="mono note" id="checkNote"></p>
-</aside>
+  <button class="text-button" id="continueShop">Continue browsing</button>
+  </div>
+  <form id="reviewForm" class="review-form" hidden>
+    <p>Check your drinks and choose a pickup time.</p>
+    <ul id="reviewList"></ul>
+    <div class="total"><span class="mono">Total</span><b id="reviewTotal"></b></div>
+    <label for="pickupName">Pickup name</label><input id="pickupName" required maxlength="40" autocomplete="name">
+    <label for="pickupPhone">Phone number</label><input id="pickupPhone" type="tel" required maxlength="24" autocomplete="tel" placeholder="Include country code">
+    <label for="pickupDay">Pickup day</label><select id="pickupDay" required></select>
+    <label for="pickupTime">Pickup time</label><select id="pickupTime" required></select>
+    <p class="cup-hint" id="pickupHelp">Pay at the counter. This frontend preview does not send orders.</p>
+    <button class="btn wide" type="submit">Confirm pickup</button>
+    <button class="text-button" type="button" id="backBag">Back to order</button>
+  </form>
+  <div id="confirmation" class="confirmation" hidden>
+    <div class="confirm-seal" aria-hidden="true"><span>✺</span></div>
+    <p class="mono">Pickup confirmation</p>
+    <h4 id="confirmNumber"></h4>
+    <p id="confirmDetails"></p>
+    <p class="cup-hint">Pay at the counter. Preview only, no order was sent.</p>
+    <button class="btn wide" id="finishOrder">Back to menu</button>
+  </div>
+</dialog>
 
 <script type="module" src="/main.js"></script>
 </body>
