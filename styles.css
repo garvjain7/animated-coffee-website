@@ -421,3 +421,87 @@ body.lab-active .nav{background:color-mix(in srgb,var(--bg) 96%,transparent);bac
   .menu-guide{width:100%;grid-template-columns:62px minmax(0,1fr);gap:4px 10px;padding:10px 12px}
   .guide-art{width:62px;height:62px}
 }
+
+/* The brew lives in the glass slot; navigation and ordering stay available. */
+.hero .hero-brew{position:absolute;inset:auto;left:50%;top:57%;transform:translate(-50%,-50%);width:min(32vw,360px);height:auto;z-index:2;background:transparent;clip-path:none;display:grid;place-content:center;gap:3px;pointer-events:none;transition:opacity .35s}
+.hero-brew .brew-mark{width:100%}
+.hero-brew .brew-brand{font-size:24px}
+.hero-brew .brew-status,.hero-brew .brew-track{width:80%}
+.hero-brew .brew-status{color:var(--ink);font-size:9px;margin-top:4px}
+.hero-brew .brew-orbit,.hero-brew .brew-outline,.hero-brew .brew-steam path,.hero-brew .brew-pot{stroke:var(--ink)}
+.hero-brew .brew-track{background:#2a130a25}
+.hero-brew.done,.scene-ready .hero-brew{opacity:0;visibility:hidden}
+.scene-ready #scene{animation:sceneIn .4s ease-out}
+@keyframes sceneIn{from{opacity:0}to{opacity:1}}
+.scene-fallback .hero-brew{display:none}
+.boot-error{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:120;background:#2a130a;color:#fff3df;padding:12px 18px;border-radius:16px;box-shadow:0 8px 25px #0004}
+.boot-error button{margin-left:10px;text-decoration:underline}
+@media(max-width:760px){.hero .hero-brew{width:min(48vw,230px);top:47%}}
+@media(prefers-reduced-motion:reduce){.scene-ready #scene{animation:none}.hero-brew{transition:none}}
+
+.hero-brew #brewLevel{animation:slotFill 2.4s ease-in-out infinite;transition:none}
+.hero-brew #brewClipRect{animation:slotClip 2.4s ease-in-out infinite}
+.hero-brew .brew-stream,.hero-brew .brew-stream-glint{transform-origin:151px 82px;animation:slotStream 2.4s ease-in-out infinite}
+.hero-brew .brew-stream-glint{animation:slotStream 2.4s ease-in-out infinite,streamFlow .55s linear infinite}
+.hero-brew .brew-status span:last-child,.hero-brew .brew-track{display:none}
+.hero-brew .brew-status{justify-content:center}
+.hero-brew.done,.scene-ready .hero-brew{visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.scene-fallback #scene{animation:none}
+@keyframes slotFill{0%{transform:translateY(280px)}85%,100%{transform:translateY(112px)}}
+@keyframes slotClip{0%{y:270px;height:0px}85%,100%{y:112px;height:158px}}
+@keyframes slotStream{0%{transform:scaleY(1)}85%{transform:scaleY(.18)}100%{opacity:0;transform:scaleY(.18)}}
+@media(prefers-reduced-motion:reduce){
+  .hero-brew #brewLevel,.hero-brew #brewClipRect,.hero-brew .brew-stream,.hero-brew .brew-stream-glint{animation:none}
+}
+.reveal{opacity:1;translate:none}
+.enhanced .reveal{opacity:0;translate:0 50px}
+.enhanced .reveal.in{opacity:1;translate:0 0}
+/* The intro stays on the original espresso-brown screen for the brew. */
+.loader:not(.hero-brew) #brewLevel { animation: introFill 2s ease-in-out both; }
+.loader:not(.hero-brew) #brewClipRect { animation: introClip 2s ease-in-out both; }
+.loader:not(.hero-brew) .brew-stream,
+.loader:not(.hero-brew) .brew-stream-glint { transform-origin: 151px 82px; animation: introStream 2s ease-in-out both; }
+.loader:not(.hero-brew) .brew-stream-glint { animation: introStream 2s ease-in-out both, streamFlow .55s linear infinite; }
+@keyframes introFill { from { transform: translateY(280px); } to { transform: translateY(112px); } }
+@keyframes introClip { from { y: 270px; height: 0px; } to { y: 112px; height: 158px; } }
+@keyframes introStream { 0% { transform: scaleY(1); } 85% { transform: scaleY(.18); opacity: 1; } 100% { transform: scaleY(.18); opacity: 0; } }
+
+/* Keep the paper foundation and spread a richer wash behind the cup. */
+@property --drink-wash {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #FF5A1F;
+}
+.lab-stage {
+  --drink-wash: #FF5A1F;
+  transition: --drink-wash .65s ease;
+  isolation: isolate;
+}
+.lab-stage::before {
+  content: "";
+  position: absolute;
+  inset: -8% -25%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 48% at 50% 48%,
+    color-mix(in srgb, var(--drink-wash) 88%, #F3E9D8) 0%,
+    color-mix(in srgb, var(--drink-wash) 73%, #F3E9D8) 35%,
+    color-mix(in srgb, var(--drink-wash) 38%, #F3E9D8) 62%,
+    transparent 100%);
+}
+.drinks button[data-i="1"] .dot { background: #a65325; }
+@media (max-width: 760px) {
+  .lab-stage {
+    background-color: #F3E9D8;
+  }
+  .lab-stage::before { inset: 0 -8%; background-size: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-stage { transition: none; }
+  .loader:not(.hero-brew) #brewLevel,
+  .loader:not(.hero-brew) #brewClipRect,
+  .loader:not(.hero-brew) .brew-stream,
+  .loader:not(.hero-brew) .brew-stream-glint { animation: none; }
+  .loader:not(.hero-brew) #brewLevel { transform: translateY(112px); }
+  .loader:not(.hero-brew) #brewClipRect { y: 112px; height: 158px; }
+}

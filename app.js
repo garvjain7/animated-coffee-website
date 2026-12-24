@@ -12,38 +12,12 @@
     el.innerHTML = [...el.textContent].map(c => `<span class="ch" style="--i:${ci++}" aria-hidden="true">${c}</span>`).join('');
   });
 
-  /* ---------- loader ---------- */
-  const start = performance.now();
-  (function load() {
-    const t = performance.now() - start;
-    const done = Cup.ready || Cup.failed || t > 3500;
-    const minimum = reduce ? 0 : 1500;
-    const pct = done && t >= minimum ? 100
-      : Math.min(94, Math.round(94 * (1 - Math.pow(1 - Math.min(t / 1500, 1), 1.3))));
-    $('#loaderPct').textContent = pct;
-    $('#loaderFill').style.transform = `scaleX(${pct / 100})`;
-    const surface = 280 - pct * 1.68;
-    $('#brewLevel').style.transform = `translateY(${surface}px)`;
-    const clipTop = Math.min(270, surface);
-    $('#brewClipRect').setAttribute('y', clipTop);
-    $('#brewClipRect').setAttribute('height', Math.max(0, 270 - clipTop));
-    const stream = `M151 82 Q145 100 150 ${Math.min(255, surface + 3)}`;
-    $('#brewStream').setAttribute('d', stream);
-    $('#brewStreamGlint').setAttribute('d', stream);
-    $('#loader').classList.toggle('brew-finished', pct === 100);
-    $('#brewPhase').textContent = pct < 45 ? 'Pouring coffee' : pct < 90 ? 'Swirling the cup' : 'Your cup is ready';
-    if (pct === 100) {
-      if (!Cup.ready) document.body.classList.add('scene-fallback');
-      setTimeout(() => { $('#loader').classList.add('done'); document.body.classList.add('ready'); }, 130);
-    } else requestAnimationFrame(load);
-  })();
-
   /* ---------- section theme + 3D mode ---------- */
   const sections = $$('[data-scene]');
-  let labColor = null, farmTheme = null, current = null;
+  let farmTheme = null, current = null;
   function theme(sec) {
     const farmSec = sec.dataset.scene === 'origins' && farmTheme;
-    const bg = sec.dataset.scene === 'lab' && labColor ? labColor : farmSec ? farmTheme.bg : sec.dataset.bg;
+    const bg = farmSec ? farmTheme.bg : sec.dataset.bg;
     document.body.style.setProperty('--bg', bg);
     document.body.style.setProperty('--ink', farmSec ? farmTheme.ink : sec.dataset.ink);
     document.body.classList.toggle('lab-active', sec.dataset.scene === 'lab');
@@ -60,7 +34,10 @@
     // hand the glass over as soon as the next section starts covering it
     const o = $('#guests').getBoundingClientRect(), v = $('#visit').getBoundingClientRect();
     if (o.top < innerHeight * 0.75 && v.top > mid) mode = 'off';
-    Cup.mode = mode;
+    if (Cup.mode !== mode) {
+      Cup.mode = mode;
+      dispatchEvent(new Event('slosh-mode'));
+    }
 
     const r = $('#ritual').getBoundingClientRect();
     const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
@@ -113,6 +90,7 @@
 
   /* ---------- reveal ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
+  document.body.classList.add('enhanced');
   $$('.reveal').forEach(el => io.observe(el));
 
   /* ---------- cursor + magnetic buttons ---------- */
@@ -131,11 +109,11 @@
 
   /* ---------- drink lab ---------- */
   const DRINKS = [
-    { name: 'Monsoon Latte', price: 5.6, bg: '#FF5A1F', desc: 'Double ristretto, jaggery syrup and cold dairy milk. Smooth, sweet and cocoa-forward.', coffee: '#2b0f04', mid: '#a8521c', milk: '#f0d3a6', foam: '#fbeacb', milkRatio: 0.55, foamAmt: 0.6 },
-    { name: 'Midnight Tonic', price: 5.2, bg: '#7D8CFF', desc: '18-hour cold brew, sparkling tonic and blood orange. Crisp and lightly bitter.', coffee: '#160500', mid: '#7a2a06', milk: '#e8892c', foam: '#ffd9a0', milkRatio: 0.42, foamAmt: 0.05 },
-    { name: 'Matcha Eclipse', price: 6.1, bg: '#F2B8C6', desc: 'Ceremonial matcha and an espresso shot. Earthy, rich and caffeinated.', coffee: '#33170a', mid: '#8d9b35', milk: '#cfe08a', foam: '#eef5c9', milkRatio: 0.7, foamAmt: 0.35 },
-    { name: 'Berry Riot', price: 5.9, bg: '#FFC857', desc: 'Strawberry compote, oat milk and espresso. Fruity and creamy.', coffee: '#3a0d10', mid: '#c2314a', milk: '#ffc9c4', foam: '#ffe9e4', milkRatio: 0.66, foamAmt: 0.55 },
-    { name: 'Ube Dusk', price: 6.0, bg: '#B9E3C6', desc: 'Purple yam cream, coconut and dark-roast coffee. Mellow and nutty.', coffee: '#24100f', mid: '#6b3d8f', milk: '#c7a6ee', foam: '#efe3ff', milkRatio: 0.68, foamAmt: 0.7 }
+    { name: 'Monsoon Latte', price: 5.6, wash: '#FF5A1F', desc: 'Double ristretto, jaggery syrup and cold dairy milk. Smooth, sweet and cocoa-forward.', coffee: '#2b0f04', mid: '#a8521c', milk: '#f0d3a6', foam: '#fbeacb', milkRatio: 0.55, foamAmt: 0.6 },
+    { name: 'Midnight Tonic', price: 5.2, wash: '#7184B9', desc: '18-hour cold brew, sparkling tonic and blood orange. Crisp and lightly bitter.', coffee: '#160500', mid: '#7a2a06', milk: '#e8892c', foam: '#ffd9a0', milkRatio: 0.42, foamAmt: 0.05 },
+    { name: 'Matcha Eclipse', price: 6.1, wash: '#91A84E', desc: 'Ceremonial matcha and an espresso shot. Earthy, rich and caffeinated.', coffee: '#33170a', mid: '#8d9b35', milk: '#cfe08a', foam: '#eef5c9', milkRatio: 0.7, foamAmt: 0.35 },
+    { name: 'Berry Riot', price: 5.9, wash: '#D66E83', desc: 'Strawberry compote, oat milk and espresso. Fruity and creamy.', coffee: '#3a0d10', mid: '#c2314a', milk: '#ffc9c4', foam: '#ffe9e4', milkRatio: 0.66, foamAmt: 0.55 },
+    { name: 'Ube Dusk', price: 6.0, wash: '#9A79C4', desc: 'Purple yam cream, coconut and dark-roast coffee. Mellow and nutty.', coffee: '#24100f', mid: '#6b3d8f', milk: '#c7a6ee', foam: '#efe3ff', milkRatio: 0.68, foamAmt: 0.7 }
   ];
   const extras = new Set();
   let pick = 0;
@@ -176,8 +154,7 @@
     }
     pick = next;
     $$('#drinks button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    labColor = DRINKS[pick].bg;
-    if (current && current.dataset.scene === 'lab') theme(current);
+    $('#labStage').style.setProperty('--drink-wash', DRINKS[pick].wash);
     apply();
     Cup.shake(0.18); setTimeout(() => Cup.splash(), 120);
   });
@@ -284,6 +261,17 @@
       && typeof x.price === 'number' && Number.isFinite(x.price) && x.price > 0
       && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 20 && typeof x.detail === 'string');
   } catch { /* Storage can be unavailable. */ }
+  addEventListener('storage', e => {
+    if (e.key !== storageKey && e.key !== null) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      bag = Array.isArray(saved) ? saved.filter(x => x && DRINKS.some(d => d.name === x.name)
+        && Number.isFinite(x.price) && x.price > 0 && Number.isInteger(x.qty)
+        && x.qty > 0 && x.qty <= 20 && typeof x.detail === 'string') : [];
+      drawBag();
+      if (drawer.open) showView('bag');
+    } catch { /* Keep the current bag if storage is unavailable. */ }
+  });
   const drawer = $('#drawer');
   function saveBag() {
     try { localStorage.setItem(storageKey, JSON.stringify(bag)); } catch { /* Keep the in-memory bag. */ }

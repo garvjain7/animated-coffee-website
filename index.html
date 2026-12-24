@@ -9,6 +9,66 @@
 </head>
 <body>
 
+<div id="bootError" class="boot-error" hidden role="alert">SLOSH couldn’t start. <button onclick="location.reload()">Retry</button></div>
+<script>
+window.sloshBoot = {ready:false, started:performance.now()};
+window.sloshBoot.finish = function(){
+  setTimeout(function(){
+    var loader=document.getElementById('loader');
+    if(!loader) return;
+    loader.classList.add('hero-brew');
+    document.body.classList.add('ready');
+    if(document.body.classList.contains('scene-ready') || document.body.classList.contains('scene-fallback')) loader.classList.add('done');
+  }, Math.max(0, 2000-(performance.now()-window.sloshBoot.started)));
+};
+window.sloshBootFail = function(){ if(!window.sloshBoot.ready){
+  document.getElementById('loader')?.classList.add('done');
+  document.getElementById('bootError').hidden=false;
+} };
+window.addEventListener('error', function(e){ if(e.target && e.target.tagName==='SCRIPT') window.sloshBootFail(); }, true);
+setTimeout(window.sloshBootFail, 12000);
+</script>
+<noscript><p class="boot-error">Enable JavaScript to use the coffee menu.</p></noscript>
+<canvas id="scene" aria-label="Animated 3D glass of iced coffee"></canvas>
+<svg class="art-defs" aria-hidden="true" width="0" height="0"><defs>
+  <linearGradient id="cupArtFill" x2=".3" y2="1"><stop stop-color="#71391f"/><stop offset=".48" stop-color="#bd7441"/><stop offset=".72" stop-color="#e1b67c"/><stop offset="1" stop-color="#f0d3a6"/></linearGradient>
+  <symbol id="cupArt" viewBox="0 0 240 340">
+    <ellipse cx="120" cy="319" rx="73" ry="11" fill="#2a130a" opacity=".16"/>
+    <path d="M151 91 L174 15" stroke="#f3e9d8" stroke-width="13"/>
+    <path d="M151 91 L174 15" stroke="#ff5a1f" stroke-width="10" stroke-dasharray="12 12"/>
+    <path d="M43 86 L63 294 Q120 323 177 294 L197 86 Z" fill="url(#cupArtFill)" stroke="#54301e" stroke-width="3"/>
+    <ellipse cx="120" cy="86" rx="77" ry="18" fill="#f2d6a5" stroke="#54301e" stroke-width="3"/>
+    <g fill="#fff4df" opacity=".65" stroke="#a67a55" stroke-width="1.5">
+      <rect x="66" y="67" width="36" height="29" rx="6" transform="rotate(-15 84 82)"/>
+      <rect x="107" y="61" width="38" height="31" rx="6" transform="rotate(12 126 76)"/>
+      <rect x="146" y="74" width="32" height="25" rx="6" transform="rotate(-10 162 85)"/>
+    </g>
+    <path d="M52 111 L69 275" stroke="#fff4df" opacity=".5" stroke-width="5" stroke-linecap="round"/>
+    <text x="120" y="209" text-anchor="middle" fill="#fff4df" font-family="Georgia,serif" font-weight="bold" font-style="italic" font-size="29">SLOSH.</text>
+  </symbol>
+</defs></svg>
+<div class="grain"></div>
+<div class="cursor" id="cursor"><span></span></div>
+
+<header class="nav">
+  <a href="#top" class="logo">SLOSH<em>.</em></a>
+  <nav>
+    <a href="#drinks">Menu</a>
+    <a href="#ritual">The pour</a>
+    <a href="#origins">Beans</a>
+    <a href="#guests">Reviews</a>
+    <a href="#visit">Visit</a>
+  </nav>
+  <div class="nav-actions">
+    <a class="order-link magnetic" href="#drinks">Order <span aria-hidden="true">↓</span></a>
+    <button class="bag-btn magnetic" id="bagBtn">Your order <b id="bagCount">0</b></button>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero" data-scene="hero" data-bg="#F3E9D8" data-ink="#2A130A">
 <div class="loader" id="loader" aria-label="Preparing SLOSH">
   <div class="brew-mark" aria-hidden="true">
     <svg viewBox="0 0 300 300" class="brew-art">
@@ -53,47 +113,21 @@
   <div class="brew-status"><span id="brewPhase">Pouring coffee</span><span><b id="loaderPct">0</b>%</span></div>
   <div class="brew-track" aria-hidden="true"><i id="loaderFill"></i></div>
 </div>
+<script>
+(function(){
+  function pour(){
+    var pct=Math.min(100,Math.round((performance.now()-window.sloshBoot.started)/2000*100));
+    document.getElementById('loaderPct').textContent=pct;
+    document.getElementById('loaderFill').style.transform='scaleX('+pct/100+')';
+    document.getElementById('brewPhase').textContent=pct<45?'Pouring coffee':pct<90?'Swirling the cup':'Your cup is ready';
+    if(pct<100) requestAnimationFrame(pour);
+    else document.getElementById('loader').classList.add('brew-finished');
+  }
+  requestAnimationFrame(pour);
+})();
+</script>
 
-<canvas id="scene" aria-label="Animated 3D glass of iced coffee"></canvas>
-<svg class="art-defs" aria-hidden="true" width="0" height="0"><defs>
-  <linearGradient id="cupArtFill" x2=".3" y2="1"><stop stop-color="#71391f"/><stop offset=".48" stop-color="#bd7441"/><stop offset=".72" stop-color="#e1b67c"/><stop offset="1" stop-color="#f0d3a6"/></linearGradient>
-  <symbol id="cupArt" viewBox="0 0 240 340">
-    <ellipse cx="120" cy="319" rx="73" ry="11" fill="#2a130a" opacity=".16"/>
-    <path d="M151 91 L174 15" stroke="#f3e9d8" stroke-width="13"/>
-    <path d="M151 91 L174 15" stroke="#ff5a1f" stroke-width="10" stroke-dasharray="12 12"/>
-    <path d="M43 86 L63 294 Q120 323 177 294 L197 86 Z" fill="url(#cupArtFill)" stroke="#54301e" stroke-width="3"/>
-    <ellipse cx="120" cy="86" rx="77" ry="18" fill="#f2d6a5" stroke="#54301e" stroke-width="3"/>
-    <g fill="#fff4df" opacity=".65" stroke="#a67a55" stroke-width="1.5">
-      <rect x="66" y="67" width="36" height="29" rx="6" transform="rotate(-15 84 82)"/>
-      <rect x="107" y="61" width="38" height="31" rx="6" transform="rotate(12 126 76)"/>
-      <rect x="146" y="74" width="32" height="25" rx="6" transform="rotate(-10 162 85)"/>
-    </g>
-    <path d="M52 111 L69 275" stroke="#fff4df" opacity=".5" stroke-width="5" stroke-linecap="round"/>
-    <text x="120" y="209" text-anchor="middle" fill="#fff4df" font-family="Georgia,serif" font-weight="bold" font-style="italic" font-size="29">SLOSH.</text>
-  </symbol>
-</defs></svg>
-<div class="grain"></div>
-<div class="cursor" id="cursor"><span></span></div>
 
-<header class="nav">
-  <a href="#top" class="logo">SLOSH<em>.</em></a>
-  <nav>
-    <a href="#drinks">Menu</a>
-    <a href="#ritual">The pour</a>
-    <a href="#origins">Beans</a>
-    <a href="#guests">Reviews</a>
-    <a href="#visit">Visit</a>
-  </nav>
-  <div class="nav-actions">
-    <a class="order-link magnetic" href="#drinks">Order <span aria-hidden="true">↓</span></a>
-    <button class="bag-btn magnetic" id="bagBtn">Your order <b id="bagCount">0</b></button>
-  </div>
-</header>
-
-<main id="top">
-
-<!-- HERO -->
-<section class="hero" data-scene="hero" data-bg="#F3E9D8" data-ink="#2A130A">
   <svg class="fallback-cup hero-fallback" viewBox="0 0 240 340" aria-hidden="true"><use href="#cupArt"/></svg>
   <h1 class="hero-back" aria-label="Don't just drink it.">
     <span class="split">DON'T JUST</span>
@@ -123,7 +157,7 @@
 </div></div>
 
 <!-- LAB -->
-<section class="lab" id="lab" data-scene="lab" data-bg="#FF5A1F" data-ink="#2A0E04">
+<section class="lab" id="lab" data-scene="lab" data-bg="#F3E9D8" data-ink="#2A130A">
   <div class="lab-head">
     <h2 class="display reveal">Coffee<br><em>menu</em></h2>
     <div class="menu-guide reveal">
@@ -143,7 +177,13 @@
     </div>
   </div>
   <div class="lab-grid">
-    <ul class="drinks" id="drinks" aria-label="Coffee drinks"></ul>
+    <ul class="drinks" id="drinks" aria-label="Coffee drinks">
+      <li><button data-i="0" aria-pressed="true" style="--c:#a8521c"><span class="dot"></span><strong>Monsoon Latte</strong><span class="price">$5.60</span></button></li>
+      <li><button data-i="1" aria-pressed="false" style="--c:#7a2a06"><span class="dot"></span><strong>Midnight Tonic</strong><span class="price">$5.20</span></button></li>
+      <li><button data-i="2" aria-pressed="false" style="--c:#8d9b35"><span class="dot"></span><strong>Matcha Eclipse</strong><span class="price">$6.10</span></button></li>
+      <li><button data-i="3" aria-pressed="false" style="--c:#c2314a"><span class="dot"></span><strong>Berry Riot</strong><span class="price">$5.90</span></button></li>
+      <li><button data-i="4" aria-pressed="false" style="--c:#6b3d8f"><span class="dot"></span><strong>Ube Dusk</strong><span class="price">$6.00</span></button></li>
+    </ul>
     <div class="lab-stage" id="labStage"><svg class="fallback-cup" viewBox="0 0 240 340" aria-hidden="true"><use href="#cupArt"/></svg><span class="mono">Live cup preview</span></div>
     <div class="ticket reveal">
       <p class="mono">Your cup</p>

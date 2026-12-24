@@ -1,29 +1,17 @@
 /* The 3D glass: liquid, ice, pour stream, straw, beans.
    app.js talks to it through window.Cup. Classic script + dynamic import,
    so index.html also works when opened straight from disk. */
-(function () {
-  const drink = {
-    coffee: '#2b0f04', mid: '#a8521c', milk: '#f0d3a6', foam: '#fbeacb',
-    milkRatio: 0.55, fill: 0.86, foamAmt: 0.6, ice: 4, straw: 1
-  };
-  const Cup = window.Cup = {
-    mode: 'hero',          // hero | ritual | lab | visit | off
-    ritual: 0,             // 0..1 scroll progress through the pour
-    drink: { ...drink },
-    name: 'SLOSH',
-    ready: false,
-    shake(v) { this._impulse = (this._impulse || 0) + v; },
-    splash() { this._splash = true; },
-    setName(n) { this.name = n || 'SLOSH'; this._label && this._label(); }
-  };
 
-  Promise.all([
-    import('three'),
-    import('three/addons/environments/RoomEnvironment.js'),
-    import('three/addons/geometries/RoundedBoxGeometry.js')
-  ]).then(([T, env, box]) => build(T, env.RoomEnvironment, box.RoundedBoxGeometry))
-    .catch(err => { console.error('3D scene failed to load', err); Cup.failed = true; });
-
+  const Cup = window.Cup;
+  const drink = { ...Cup.drink };
+  function startScene() {
+    return Promise.all([
+      import('three'),
+      import('three/addons/environments/RoomEnvironment.js'),
+      import('three/addons/geometries/RoundedBoxGeometry.js')
+    ]).then(([T, env, box]) => build(T, env.RoomEnvironment, box.RoundedBoxGeometry));
+  }
+  window.startSloshScene = startScene;
   function build(THREE, RoomEnvironment, RoundedBoxGeometry) {
     const canvas = document.getElementById('scene');
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -352,10 +340,17 @@
       };
     });
 
-    const origin = window.buildOrigin(THREE, RoundedBoxGeometry, beanGeo, beans.material);
-    scene.add(origin.group);
-    Cup.showFarm = (list, i) => origin.select(list, i);
-    if (Cup.farm) origin.select(...Cup.farm);
+    let origin = null, originLoading = false, originFailed = false;
+    function loadOrigin() {
+      if (origin || originLoading || originFailed) return;
+      originLoading = true;
+      import('./origin.js').then(() => {
+        origin = window.buildOrigin(THREE, RoundedBoxGeometry, beanGeo, beans.material);
+        scene.add(origin.group);
+        Cup.showFarm = (list, i) => origin.select(list, i);
+        if (Cup.farm) origin.select(...Cup.farm);
+      }).catch(() => { originLoading = false; originFailed = true; });
+    }
 
     /* ---------- sizing, pointer ---------- */
     let W = 1, H = 1, halfW = 1, halfH = 1;
@@ -443,8 +438,52 @@
       };
     }
 
+    let frameId = 0, lost = false, quality = 0, slow = 0, lastDraw = 0;
+    const fullDropGeometry = drops.geometry;
+    const lowDropGeometry = new THREE.SphereGeometry(1, 6, 4);
+    function schedule() {
+      if (!frameId && !document.hidden && !lost && Cup.mode !== 'off') {
+        last = performance.now();
+        frameId = requestAnimationFrame(frame);
+      }
+    }
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault(); lost = true; Cup.ready = false;
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = 0; window.sloshFallback();
+    });
+    canvas.addEventListener('webglcontextrestored', () => { lost = false; schedule(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+      else schedule();
+    });
+    addEventListener('slosh-mode', schedule);
     function frame(now) {
-      requestAnimationFrame(frame);
+      frameId = 0;
+      if (document.hidden || lost || Cup.mode === 'off') return;
+      frameId = requestAnimationFrame(frame);
+      if (quality && now - lastDraw < 32) return;
+      const elapsed = lastDraw ? now - lastDraw : 0;
+      lastDraw = now;
+      if (!quality && elapsed > 24 && elapsed < 500) slow++;
+      else if (!quality) slow = Math.max(0, slow - 2);
+      if (!quality && slow > 45) {
+        quality = 1;
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1));
+        renderer.setSize(W, H, false);
+        beans.count = 12;
+        drops.geometry = lowDropGeometry;
+        const shellParams = shell.geometry.parameters;
+        shell.geometry.dispose();
+        shell.geometry = new THREE.CylinderGeometry(shellParams.radiusTop, shellParams.radiusBottom,
+          shellParams.height, 48, shellParams.heightSegments, shellParams.openEnded,
+          shellParams.thetaStart, shellParams.thetaLength);
+        for (const rim of [lip, foot]) {
+          const p = rim.geometry.parameters;
+          rim.geometry.dispose();
+          rim.geometry = new THREE.TorusGeometry(p.radius, p.tube, 8, 48, p.arc);
+        }
+      }
       const real = Math.max(0, Math.min(0.25, (now - last) / 1000)), dt = Math.min(0.05, real); last = now;
       if (document.hidden) return;
       t += dt; U.uTime.value = t;
@@ -571,6 +610,7 @@
       beans.visible = heroRect.bottom > 0 && heroRect.top < H;
       const scrollT = scrollY / H;
       bd.forEach((b, i) => {
+        if (i >= beans.count) return;
         const depth = (12 - b.z) / 12;
         let x = b.x * halfW * depth;
         let y = ((((b.y + scrollT * (0.25 + b.s * 1.6) + (reduce ? 0 : t * 0.012)) + 1.2) % 2.4 + 2.4) % 2.4 - 1.2) * halfH * depth;
@@ -593,7 +633,8 @@
       });
       beans.instanceMatrix.needsUpdate = true;
 
-      origin.update(dt, t, W, H, halfW, halfH, mouse, reduce);
+      if (Cup.mode === 'origins') loadOrigin();
+      if (origin) origin.update(dt, t, W, H, halfW, halfH, mouse, reduce);
 
       // glass hit area in screen pixels
       screen.x = (cur.x / halfW + 1) / 2 * W;
@@ -601,8 +642,13 @@
       screen.r = cur.s * 1.1 / (2 * halfH) * H;
       Cup.level = cur.fill;
       renderer.render(scene, camera);
-      Cup.ready = true;
+      if (!Cup.ready) {
+        Cup.ready = true;
+        document.body.classList.remove('scene-fallback');
+        document.body.classList.add('scene-ready');
+      }
     }
-    requestAnimationFrame(frame);
+    schedule();
   }
-})();
+
+export { startScene };
