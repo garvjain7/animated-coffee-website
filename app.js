@@ -1,3 +1,4 @@
+import { initTracker } from './tracker.js';
 /* Page behaviour: loader, scroll, drink lab, flavour shapes, receipts, bag. */
 (function () {
   const $ = s => document.querySelector(s);
@@ -5,6 +6,28 @@
   const Cup = window.Cup;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const money = n => '$' + n.toFixed(2);
+  const tracker = initTracker();
+
+  /* Compact navigation on narrow screens */
+  const header = $('.nav');
+  const menuToggle = $('.menu-toggle');
+  const primaryNav = $('#primary-navigation');
+  function setMenuOpen(open) {
+    header.classList.toggle('is-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  }
+  menuToggle.addEventListener('click', () => setMenuOpen(!header.classList.contains('is-open')));
+  $('#trackCoffee').addEventListener('click', () => setMenuOpen(false));
+  primaryNav.addEventListener('click', e => { if (e.target.closest('a')) setMenuOpen(false); });
+  document.addEventListener('pointerdown', e => { if (!header.contains(e.target)) setMenuOpen(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && header.classList.contains('is-open')) {
+      setMenuOpen(false);
+      menuToggle.focus();
+    }
+  });
+  matchMedia('(max-width: 760px)').addEventListener('change', () => setMenuOpen(false));
 
   /* ---------- split headline into letters ---------- */
   let ci = 0;
@@ -389,12 +412,15 @@
       time.focus(); return;
     }
     const number = (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5)).toUpperCase();
+    const trackingNumber = '#S-' + number;
+    tracker.record({ number: trackingNumber, items: bag.map(({ name, qty }) => ({ name, qty })) });
     $('#confirmNumber').textContent = '#S-' + number;
     $('#confirmDetails').textContent = name.value.trim() + ' · ' + pickupLabel(Number(time.value));
     $('#pickupHelp').textContent = 'Pay at the counter. This frontend preview does not send orders.';
     bag = []; saveBag(); drawBag();
     $('#reviewForm').reset();
     showView('confirmation');
+    tracker.open(trackingNumber);
   });
   $('#finishOrder').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
   drawBag();

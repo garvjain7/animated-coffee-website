@@ -52,7 +52,10 @@ setTimeout(window.sloshBootFail, 12000);
 
 <header class="nav">
   <a href="#top" class="logo">SLOSH<em>.</em></a>
-  <nav>
+  <button class="menu-toggle" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="primary-navigation">
+    <span aria-hidden="true"></span>
+  </button>
+  <nav id="primary-navigation" aria-label="Main navigation">
     <a href="#drinks">Menu</a>
     <a href="#ritual">The pour</a>
     <a href="#origins">Beans</a>
@@ -60,8 +63,12 @@ setTimeout(window.sloshBootFail, 12000);
     <a href="#visit">Visit</a>
   </nav>
   <div class="nav-actions">
+    <button class="track-button" id="trackCoffee" type="button" aria-label="Track coffee" title="Track coffee">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 4v2m4-3v3m4-2v2M3 21h16"/></svg>
+      <span>Track coffee</span>
+    </button>
     <a class="order-link magnetic" href="#drinks">Order <span aria-hidden="true">↓</span></a>
-    <button class="bag-btn magnetic" id="bagBtn">Your order <b id="bagCount">0</b></button>
+    <button class="bag-btn magnetic" id="bagBtn" aria-label="Your order"><span class="bag-label">Your order</span><svg class="bag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Zm4 1V6a3 3 0 0 1 6 0v3"/></svg><b id="bagCount">0</b></button>
   </div>
 </header>
 
@@ -313,7 +320,117 @@ setTimeout(window.sloshBootFail, 12000);
     <h4 id="confirmNumber"></h4>
     <p id="confirmDetails"></p>
     <p class="cup-hint">Pay at the counter. Preview only, no order was sent.</p>
+    <button class="btn wide" type="button" id="viewTracking">Track this coffee</button>
     <button class="btn wide" id="finishOrder">Back to menu</button>
+  </div>
+</dialog>
+
+<dialog class="tracker" id="tracker" aria-labelledby="trackerTitle">
+  <div class="tracker-head">
+    <div><p class="mono">Virtual barista · demo</p><h2 id="trackerTitle">Coffee tracker<span>.</span></h2></div>
+    <button class="tracker-close" id="closeTracker" type="button" aria-label="Close coffee tracker">✕</button>
+  </div>
+  <div id="trackerEmpty" class="tracker-empty" hidden>
+    <p>No coffee to track yet.</p><p class="cup-hint">Confirm a preview order to start the virtual barista.</p>
+    <button class="btn wide" type="button" id="trackerMenu">Explore menu ↓</button>
+  </div>
+  <div id="trackerContent" hidden>
+    <label class="mono tracker-picker" for="trackOrder">Order <select id="trackOrder"></select></label>
+    <p class="mono track-reference" id="trackReference"></p>
+    <p id="trackItems" class="track-items"></p>
+    <div class="barista-studio" data-step="0">
+      <svg class="studio-art" viewBox="0 0 420 200" role="img" aria-label="Illustrated virtual coffee workstation">
+        <defs>
+          <linearGradient id="studioMetal" x2=".2" y2="1"><stop stop-color="#f5d5a7"/><stop offset=".5" stop-color="#b8754a"/><stop offset="1" stop-color="#6d3c26"/></linearGradient>
+          <linearGradient id="studioCup" x2="1" y2=".2"><stop stop-color="#fff2d9"/><stop offset="1" stop-color="#dbad78"/></linearGradient>
+          <pattern id="studioDots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#e6ae73" opacity=".25"/></pattern>
+        </defs>
+        <rect x="0" y="0" width="420" height="200" rx="16" fill="#2c180e"/>
+        <rect x="0" y="0" width="420" height="200" rx="16" fill="url(#studioDots)"/>
+        <g class="studio-instruments" aria-hidden="true">
+          <text x="27" y="39">STATION</text>
+          <text x="27" y="58" id="studioStation" class="studio-number">01 / 05</text>
+          <path d="M28 78h60M28 88h60M28 98h60M28 108h60M28 118h60" class="studio-ticks"/>
+          <path d="M28 98h37" class="studio-signal"/>
+          <circle cx="357" cy="92" r="26" class="studio-dial"/>
+          <circle cx="357" cy="92" r="19" class="studio-ticks"/>
+          <path d="M357 92l10-13" class="studio-dial-needle"/>
+          <text x="331" y="135">LIVE</text>
+        </g>
+        <path d="M18 151H402" stroke="#c98750" stroke-width="2"/>
+        <path d="M20 163H400Q407 163 407 171V177Q407 184 400 184H20Q13 184 13 177V171Q13 163 20 163Z" fill="#573322" stroke="#b77745" stroke-width="2"/>
+        <path d="M30 174H390" stroke="#29150d" stroke-width="3" stroke-dasharray="8 8" class="studio-belt"/>
+        <g class="studio-art-step" data-art="0" stroke="#e7b97e" stroke-width="2" stroke-linejoin="round">
+          <rect x="147" y="29" width="126" height="119" rx="8" fill="#68402b"/>
+          <g class="studio-ticket"><path d="M165 18H255V135L247 130 239 135 231 130 223 135 215 130 207 135 199 130 191 135 183 130 175 135 165 130Z" fill="#f7e4c2"/>
+          <path d="M180 42H239M180 55H230M180 75H238M180 86H220" stroke="#805138" stroke-width="3"/>
+          <circle cx="224" cy="108" r="11" fill="#f07836" stroke="#9c4828"/><path d="m219 108 4 4 7-9" fill="none" stroke="#fff1d6"/></g>
+        </g>
+        <g class="studio-art-step" data-art="1" stroke="#e7b97e" stroke-width="2" stroke-linejoin="round">
+          <path d="M151 21H269L248 64H172Z" fill="#815239"/><path d="M160 30H260L247 51H173Z" fill="#472819"/>
+          <g class="fall-bean" fill="#b66e3f" stroke="#64371f"><ellipse cx="193" cy="39" rx="8" ry="4" transform="rotate(-22 193 39)"/><ellipse cx="224" cy="37" rx="8" ry="4" transform="rotate(22 224 37)"/></g>
+          <rect x="169" y="63" width="82" height="62" rx="10" fill="url(#studioMetal)"/>
+          <g class="grinder-wheel"><circle cx="210" cy="94" r="20" fill="#53301e"/><path d="M210 76V112M192 94H228M198 82l24 24M222 82l-24 24" stroke="#dd9f64" stroke-width="4"/></g>
+          <path d="M194 125H226L220 140H200Z" fill="#8b5030"/><path d="M182 142H238" stroke-width="5"/>
+        </g>
+        <g class="studio-art-step" data-art="2" stroke="#e7b97e" stroke-width="2" stroke-linejoin="round">
+          <rect x="135" y="23" width="150" height="124" rx="12" fill="url(#studioMetal)"/>
+          <rect x="147" y="36" width="126" height="35" rx="7" fill="#4d2a19"/>
+          <circle cx="176" cy="53" r="12" fill="#f5d5a7"/><path class="gauge-needle" d="M176 53l7-7" stroke="#a64222" stroke-width="3"/>
+          <circle cx="249" cy="53" r="5" fill="#f47735"/>
+          <path d="M190 72H230V86H190Z" fill="#573322"/><path d="M230 78h24" stroke="#573322" stroke-width="8"/>
+          <path class="espresso-drop" d="M208 88v23" stroke="#8c3d18" stroke-width="4" stroke-linecap="round"/>
+          <path d="M188 112h43l-5 27h-32Z" fill="url(#studioCup)"/><path d="M231 116q16 0 8 13h-11" fill="none"/>
+        </g>
+        <g class="studio-art-step" data-art="3" stroke="#e7b97e" stroke-width="2" stroke-linejoin="round">
+          <ellipse cx="210" cy="141" rx="65" ry="8" fill="#573322"/>
+          <path d="M164 78h92l-10 51q-36 19-72 0Z" fill="url(#studioCup)"/>
+          <ellipse cx="210" cy="78" rx="46" ry="13" fill="#a7552a"/>
+          <g class="latte-mark" fill="none" stroke="#ffe7bc" stroke-width="4" stroke-linecap="round">
+            <path d="M210 86q-32-9-16-13 14-4 16 7 2-11 16-7 16 4-16 13Z"/><path d="M210 82v8"/>
+          </g>
+          <path class="studio-steam" d="M184 59q-10-9 0-18m25 14q-10-10 0-22m25 26q-9-8 0-17" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="studio-art-step" data-art="4" stroke="#e7b97e" stroke-width="2" stroke-linejoin="round">
+          <path d="M155 50h79l-8 86q-30 13-63 0Z" fill="url(#studioCup)"/>
+          <path d="M151 49h87v12h-87Z" fill="#9a5632"/><path d="M160 41h68l10 8h-87Z" fill="#c9854e"/>
+          <path d="M170 87h57l-3 25h-52Z" fill="#a65b33"/>
+          <g class="ready-stamp"><circle cx="262" cy="83" r="24" fill="#738447"/><path d="m250 83 8 8 16-19" fill="none" stroke="#fff0cf" stroke-width="4" stroke-linecap="round"/></g>
+          <path class="studio-steam" d="M177 32q-8-9 0-17m25 17q-8-9 0-17" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <div class="track-readout">
+      <div><p class="mono" id="trackStageLabel">Stage 1 of 5</p><h3 id="trackStageTitle" role="status" aria-live="polite"></h3></div>
+      <div class="track-clock"><b id="trackTimer">10:00</b><span>virtual time left · 5×</span></div>
+    </div>
+    <div class="track-progress" role="progressbar" aria-label="Virtual preparation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="trackProgress"></i></div>
+    <ol class="track-stages" id="trackStages"></ol>
+    <div class="wifi-ticket">
+      <button class="wifi-trigger" id="wifiToggle" type="button" aria-expanded="false" aria-controls="wifiPanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1.5"/></svg>
+        <span><b>Guest Wi-Fi</b><small>While your coffee brews</small></span>
+        <i aria-hidden="true">⌄</i>
+      </button>
+      <div class="wifi-slide" id="wifiPanel" inert>
+        <div class="wifi-slide-inner">
+          <div class="wifi-details">
+            <p class="mono">Network · SLOSH Guest</p>
+            <div class="wifi-password">
+              <code id="wifiPassword" aria-label="Password hidden">••••••••••••</code>
+              <button id="wifiEye" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m4 3 16 18"/></svg>
+              </button>
+              <button id="wifiCopy" type="button" aria-label="Copy Wi-Fi password" title="Copy password">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>
+              </button>
+            </div>
+            <p id="wifiFeedback" class="wifi-feedback" role="status" aria-live="polite">Demo credentials</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="cup-hint">Simulation only. This clock runs 5× faster and finishes within 10 virtual minutes. No order is sent to a café.</p>
   </div>
 </dialog>
 
