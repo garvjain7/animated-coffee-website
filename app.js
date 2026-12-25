@@ -1,4 +1,5 @@
 import { initTracker } from './tracker.js';
+import { initNotices, notify } from './notices.js';
 /* Page behaviour: loader, scroll, drink lab, flavour shapes, receipts, bag. */
 (function () {
   const $ = s => document.querySelector(s);
@@ -6,6 +7,7 @@ import { initTracker } from './tracker.js';
   const Cup = window.Cup;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const money = n => '$' + n.toFixed(2);
+  initNotices();
   const tracker = initTracker();
 
   /* Compact navigation on narrow screens */
@@ -369,6 +371,7 @@ import { initTracker } from './tracker.js';
     const button = $('#bagBtn');
     button.classList.remove('pop'); void button.offsetWidth; button.classList.add('pop');
     openBag(true);
+    notify('Added to your order', name + ' · ' + money(price()), 'success');
   });
   $('#bagBtn').addEventListener('click', () => openBag(true));
   $('#closeBag').addEventListener('click', () => openBag(false));
@@ -409,6 +412,7 @@ import { initTracker } from './tracker.js';
     if (!pickupSlots().includes(Number(time.value))) {
       fillPickupTimes();
       $('#pickupHelp').textContent = 'That time has passed. Please select an available pickup time.';
+      notify('Pickup time expired', 'Choose another available time.', 'error');
       time.focus(); return;
     }
     const number = (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5)).toUpperCase();
@@ -421,6 +425,7 @@ import { initTracker } from './tracker.js';
     $('#reviewForm').reset();
     showView('confirmation');
     tracker.open(trackingNumber);
+    notify('Order confirmed', trackingNumber + ' · virtual preview', 'success');
   });
   $('#finishOrder').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
   drawBag();

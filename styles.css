@@ -638,9 +638,12 @@ body.lab-active .nav{background:color-mix(in srgb,var(--bg) 96%,transparent);bac
 .studio-signal, .studio-dial-needle { fill: none; stroke: #f07836; stroke-width: 2.5; stroke-linecap: round; }
 .studio-dial-needle { transform-origin: 357px 92px; animation: dialRead 1.8s ease-in-out infinite; }
 @keyframes dialRead { 50% { transform: rotate(35deg); } }
-.studio-art-step { opacity: 0; }
-.studio-art-step.is-current { opacity: 1; animation: artEnter .3s ease-out; }
-@keyframes artEnter { from { opacity: .75; } to { opacity: 1; } }
+.studio-art-step {
+  opacity: 0; translate: 0 7px;
+  transition: opacity .55s ease-in-out, translate .65s cubic-bezier(.22,.7,.25,1);
+  pointer-events: none;
+}
+.studio-art-step.is-current { opacity: 1; translate: 0 0; }
 .studio-belt { animation: beltMove .8s linear infinite; }
 @keyframes beltMove { to { stroke-dashoffset: -16; } }
 .studio-ticket { animation: ticketBob 1.7s ease-in-out infinite; }
@@ -677,7 +680,7 @@ body.lab-active .nav{background:color-mix(in srgb,var(--bg) 96%,transparent);bac
 @media (prefers-reduced-motion: reduce) {
   .tracker[open], .studio-belt, .studio-ticket, .grinder-wheel, .fall-bean,
   .gauge-needle, .espresso-drop, .latte-mark, .studio-steam, .ready-stamp, .studio-dial-needle { animation: none; }
-  .studio-art-step.is-current { animation: none; }
+  .studio-art-step { transition: none; }
   .track-progress i { transition: none; }
 }
 /* Guest Wi-Fi ticket, available only inside the coffee tracker. */
@@ -733,4 +736,69 @@ body.lab-active .nav{background:color-mix(in srgb,var(--bg) 96%,transparent);bac
 .wifi-feedback { margin-top: 5px; color: #795139; font-size: 11px; }
 @media (prefers-reduced-motion: reduce) {
   .wifi-slide, .wifi-trigger i { transition: none; }
+}
+/* Floating coffee status, inspired by a compact live activity. */
+.coffee-live {
+  position: fixed; top: 80px; left: 50%; translate: -50% 0; z-index: 29;
+  width: min(320px, calc(100vw - 24px)); border: 1px solid #95613e;
+  border-radius: 25px; background: #29150e; color: #f3e9d8;
+  box-shadow: 0 8px 24px #2a130a42, inset 0 1px #ffffff20;
+  overflow: hidden;
+}
+body:has(dialog[open]) .coffee-live { display: none; }
+.live-summary { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 11px; text-align: left; }
+.live-cup {
+  display: grid; place-items: center; width: 33px; height: 33px; flex: none;
+  border-radius: 50%; color: #2a130a; background: #ff7133; font-size: 21px;
+}
+.live-copy { display: grid; min-width: 0; flex: 1; }
+.live-copy small { color: #d7ad87; font: 9px var(--mono); text-transform: uppercase; }
+.live-copy b { font: 400 16px/1.2 var(--display); }
+.live-wave { display: flex; align-items: center; gap: 3px; height: 24px; }
+.live-wave i { width: 3px; height: 10px; background: #ff7838; border-radius: 4px; animation: liveWave .85s ease-in-out infinite alternate; }
+.live-wave i:nth-child(2) { animation-delay: -.5s; }
+.live-wave i:nth-child(3) { animation-delay: -.25s; }
+.live-wave i:nth-child(4) { animation-delay: -.65s; }
+@keyframes liveWave { to { height: 22px; } }
+.coffee-live.is-ready .live-wave i { animation: none; height: 7px; background: #b8cb82; }
+.coffee-live.is-ready .live-cup { background: #b8cb82; }
+.live-details { padding: 0 14px 12px; }
+.live-meter { height: 4px; background: #67412a; border-radius: 5px; overflow: hidden; }
+.live-meter i { display: block; height: 100%; background: #ff7133; transition: width .5s linear; }
+.live-details p { font: 11px var(--mono); color: #d7ad87; margin: 7px 0; }
+.live-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.live-actions button { border: 1px solid #a77a55; border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+.live-actions button:hover { background: #f3e9d8; color: #2a130a; }
+@media (max-width: 760px) { .coffee-live { top: 64px; width: min(270px, calc(100vw - 24px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .live-wave i { animation: none; }
+  .live-meter i { transition: none; }
+}
+/* Mobile notifications share the coffee-island language. */
+.notice-island { display: none; }
+@media (max-width: 760px) {
+  .notice-island:not([hidden]) {
+    position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 100;
+    display: flex; align-items: center; gap: 10px;
+    width: min(310px, calc(100vw - 24px)); padding: 9px 10px;
+    border: 1px solid #a16c48; border-radius: 25px;
+    background: #29150e; color: #f3e9d8;
+    box-shadow: 0 8px 24px #2a130a50, inset 0 1px #ffffff20;
+    animation: noticeIn .25s cubic-bezier(.2,.9,.3,1);
+  }
+  .notice-mark {
+    display: grid; place-items: center; width: 34px; height: 34px; flex: none;
+    border-radius: 50%; background: #ff7133; color: #2a130a; font-size: 21px;
+  }
+  .notice-island[data-kind=success] .notice-mark { background: #b8cb82; }
+  .notice-island[data-kind=error] .notice-mark { background: #f0a279; }
+  .notice-copy { display: grid; flex: 1; min-width: 0; }
+  .notice-copy b { font: 400 17px/1.2 var(--display); }
+  .notice-copy small { font: 11px/1.3 var(--body); color: #e1bd99; overflow-wrap: anywhere; }
+  .notice-island button { width: 28px; height: 28px; flex: none; border: 1px solid #936747; border-radius: 50%; font-size: 12px; }
+  body.notice-active .coffee-live { display: none; }
+  @keyframes noticeIn { from { opacity: 0; transform: translateY(-8px) scale(.94); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-island:not([hidden]) { animation: none; }
 }

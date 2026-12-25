@@ -293,6 +293,22 @@ setTimeout(window.sloshBootFail, 12000);
 </section>
 </main>
 
+<aside class="coffee-live" id="coffeeLive" hidden aria-label="Coffee live status">
+  <button class="live-summary" id="liveToggle" type="button" aria-expanded="false" aria-controls="liveDetails">
+    <span class="live-cup" aria-hidden="true">✦</span>
+    <span class="live-copy"><small id="liveNumber"></small><b id="liveStage" role="status" aria-live="polite"></b></span>
+    <span class="live-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>
+  <div class="live-details" id="liveDetails" hidden>
+    <div class="live-meter"><i id="liveProgress"></i></div>
+    <p><span id="liveTime"></span> · virtual status</p>
+    <div class="live-actions">
+      <button id="liveOpen" type="button">Open tracker ↗</button>
+      <button id="liveDismiss" type="button" hidden>Dismiss ✓</button>
+    </div>
+  </div>
+</aside>
+
 <dialog class="drawer" id="drawer" aria-labelledby="bagTitle">
   <div class="drawer-head"><h3 id="bagTitle">Your order</h3><button id="closeBag" aria-label="Close order">✕</button></div>
   <div id="bagView" class="bag-view">
@@ -402,7 +418,7 @@ setTimeout(window.sloshBootFail, 12000);
     </div>
     <div class="track-readout">
       <div><p class="mono" id="trackStageLabel">Stage 1 of 5</p><h3 id="trackStageTitle" role="status" aria-live="polite"></h3></div>
-      <div class="track-clock"><b id="trackTimer">10:00</b><span>virtual time left · 5×</span></div>
+      <div class="track-clock"><b id="trackTimer">10:00</b><span>max time left · 5×</span></div>
     </div>
     <div class="track-progress" role="progressbar" aria-label="Virtual preparation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="trackProgress"></i></div>
     <ol class="track-stages" id="trackStages"></ol>
@@ -430,7 +446,7 @@ setTimeout(window.sloshBootFail, 12000);
         </div>
       </div>
     </div>
-    <p class="cup-hint">Simulation only. This clock runs 5× faster and finishes within 10 virtual minutes. No order is sent to a café.</p>
+    <p class="cup-hint">Simulation only. The virtual barista can finish early. Ten virtual minutes is the maximum. No order is sent to a café.</p>
   </div>
 </dialog>
 
