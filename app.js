@@ -10,21 +10,86 @@ import { initNotices, notify } from './notices.js';
   initNotices();
   const tracker = initTracker();
   const journeyDialog = $('#journeyDialog'), journeyVideo = $('#journeyVideo');
+  const originWrap = $('.origin-wrap'), journeyTimeline = $('#journeyTimeline');
+  let journeyMotion = null, journeyClosing = false, ringTimer = 0;
+  function updateJourneyTimeline() {
+    const duration = Number.isFinite(journeyVideo.duration) ? journeyVideo.duration : 59;
+    const time = journeyVideo.currentTime || 0;
+    const chapters = [...journeyTimeline.querySelectorAll('button')];
+    chapters.forEach((button, i) => {
+      const start = +button.dataset.start;
+      const end = i + 1 < chapters.length ? +chapters[i + 1].dataset.start : duration;
+      const progress = Math.max(0, Math.min(100, (time - start) / Math.max(1, end - start) * 100));
+      button.querySelector('b').style.width = progress + '%';
+      if (time >= start && (i === chapters.length - 1 || time < end)) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  function seekJourney(time) {
+    if (journeyVideo.readyState >= 1) journeyVideo.currentTime = Math.min(time, journeyVideo.duration || time);
+    else journeyVideo.addEventListener('loadedmetadata', () => { journeyVideo.currentTime = Math.min(time, journeyVideo.duration || time); }, { once: true });
+  }
+  journeyTimeline.addEventListener('click', e => {
+    const chapter = e.target.closest('button[data-start]');
+    if (chapter) seekJourney(+chapter.dataset.start);
+  });
+  journeyVideo.addEventListener('timeupdate', updateJourneyTimeline);
+  journeyVideo.addEventListener('loadedmetadata', updateJourneyTimeline);
+  function journeyPlayerMotion(triggerRect) {
+    const box = journeyDialog.getBoundingClientRect();
+    const x = triggerRect.left + triggerRect.width / 2 - (box.left + box.width / 2);
+    const y = triggerRect.top + triggerRect.height / 2 - (box.top + box.height / 2);
+    const sx = Math.max(.08, triggerRect.width / box.width), sy = Math.max(.08, triggerRect.height / box.height);
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    journeyMotion = journeyDialog.animate(
+      reduceMotion
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+          { opacity: .6, transform: `translate(${x}px,${y}px) scale(${sx},${sy}) rotateY(-62deg)` },
+          { opacity: 1, transform: 'translate(0,0) scale(1,1) rotateY(0deg)' }
+        ],
+      { duration: reduceMotion ? 180 : 720, easing: reduceMotion ? 'ease-out' : 'cubic-bezier(.18,.82,.2,1)', fill: 'both' }
+    );
+  }
+  function closeJourney() {
+    if (!journeyDialog.open || journeyClosing) return;
+    journeyClosing = true;
+    journeyVideo.pause();
+    Cup.setOriginViewing?.(false);
+    if (journeyMotion) {
+      try {
+        journeyMotion.reverse();
+        journeyMotion.finished.catch(() => {}).then(() => journeyDialog.open && journeyDialog.close());
+      } catch { journeyDialog.close(); }
+    } else journeyDialog.close();
+  }
   $('#watchJourney').addEventListener('click', () => {
-    journeyDialog.showModal();
+    if (journeyDialog.open) return;
+    $('#journeyPlayerOrigin').textContent = 'SLOSH / ' + $('#fName').textContent;
+    originWrap.classList.add('is-playing');
+    Cup.setOriginViewing?.(true);
     journeyVideo.src = '/media/coffee-journey.mp4';
+    journeyDialog.showModal();
+    journeyPlayerMotion($('#watchJourney').getBoundingClientRect());
+    updateJourneyTimeline();
     journeyVideo.play().catch(() => { /* Native controls remain available. */ });
   });
-  $('#closeJourney').addEventListener('click', () => journeyDialog.close());
+  $('#closeJourney').addEventListener('click', closeJourney);
+  journeyDialog.addEventListener('cancel', e => { e.preventDefault(); closeJourney(); });
   journeyDialog.addEventListener('close', () => {
     journeyVideo.pause();
     journeyVideo.removeAttribute('src');
     journeyVideo.load();
+    Cup.setOriginViewing?.(false);
+    originWrap.classList.remove('is-playing');
+    journeyClosing = false;
+    journeyMotion?.cancel();
+    journeyMotion = null;
   });
   journeyDialog.addEventListener('click', e => {
     if (e.target !== journeyDialog) return;
     const r = journeyDialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) journeyDialog.close();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeJourney();
   });
 
   /* Compact navigation on narrow screens */
@@ -69,6 +134,7 @@ import { initNotices, notify } from './notices.js';
   const steps = $$('.step');
   let stepNow = 0;
   function onScroll() {
+    header.classList.toggle('has-backdrop', scrollY > 18);
     const mid = innerHeight * 0.5;
     const sec = sections.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
     if (sec && sec !== current) { current = sec; theme(sec); }
@@ -472,16 +538,24 @@ import { initNotices, notify } from './notices.js';
   ];
   $('#farms').innerHTML = FARMS.map((f, i) => `<button data-i="${i}" aria-pressed="${i === 0}" style="--c:${f.bag}"><span class="num">0${i + 1}</span><span>${f.place}<small>${f.land}</small></span></button>`).join('');
   $('#meters').innerHTML = Array.from({ length: 4 }, () => `<li><span></span><i>${'<b></b>'.repeat(10)}</i></li>`).join('');
-  function showFarm(i) {
+  function showFarm(i, pulse = false) {
     const f = FARMS[i];
     farmTheme = f;
+    $('#journeyButtonText').textContent = `See how ${f.place} reached you · 59s`;
+    $('#journeyPlayerOrigin').textContent = `SLOSH / ${f.place}, ${f.land}`;
+    $('#journeyPlayerOrigin').textContent = 'SLOSH / ' + f.place + ', ' + f.land;
     $('#fAlt').textContent = f.alt;
     $('#fName').textContent = f.name;
     $('#fStory').textContent = f.story;
     const giant = $('#farmGiant');
     giant.textContent = f.place;
     giant.style.setProperty('--len', f.place.length);
-    giant.animate([{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }], { duration: 700, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+    giant.animate(
+      reduce
+        ? [{ opacity: .05 }, { opacity: .16 }]
+        : [{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }],
+      { duration: reduce ? 180 : 700, easing: reduce ? 'ease-out' : 'cubic-bezier(.2,1.4,.4,1)' }
+    );
     // the four loudest notes
     f.v.map((v, n) => [AXES[n], v]).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([label, v], row) => {
       const li = $('#meters').children[row];
@@ -492,11 +566,18 @@ import { initNotices, notify } from './notices.js';
     Cup.farm = [FARMS, i];
     Cup.showFarm && Cup.showFarm(FARMS, i);
     if (current && current.dataset.scene === 'origins') theme(current);
+    if (pulse) {
+      clearTimeout(ringTimer);
+      originWrap.classList.remove('ring-pulse');
+      void originWrap.offsetWidth;
+      originWrap.classList.add('ring-pulse');
+      ringTimer = setTimeout(() => originWrap.classList.remove('ring-pulse'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 320 : 850);
+    }
   }
   $('#farms').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $$('#farms button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    showFarm(+b.dataset.i);
+    showFarm(+b.dataset.i, true);
   });
   showFarm(0);
 

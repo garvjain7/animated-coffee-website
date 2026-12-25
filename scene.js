@@ -348,6 +348,7 @@
         origin = window.buildOrigin(THREE, RoundedBoxGeometry, beanGeo, beans.material);
         scene.add(origin.group);
         Cup.showFarm = (list, i) => origin.select(list, i);
+        Cup.setOriginViewing = active => origin.setViewing(active);
         if (Cup.farm) origin.select(...Cup.farm);
       }).catch(() => { originLoading = false; originFailed = true; });
     }

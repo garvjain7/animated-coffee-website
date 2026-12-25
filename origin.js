@@ -212,6 +212,7 @@ window.buildOrigin = function (THREE, RoundedBoxGeometry, beanGeo, beanMat) {
 
   /* ---------- state ---------- */
   let want = 0, shown = -1, turn = 0, turnTo = 0, drag = 0, dragV = 0, held = false, lastX = 0, since = 9;
+  let viewing = 0, viewingTo = 0;
   const stage = document.getElementById('originStage');
   stage.addEventListener('pointerdown', e => { held = true; lastX = e.clientX; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', e => { if (held) { dragV = (e.clientX - lastX) * 0.008; drag += dragV; lastX = e.clientX; } });
@@ -246,8 +247,10 @@ window.buildOrigin = function (THREE, RoundedBoxGeometry, beanGeo, beanMat) {
     }
     since += dt;
     turn += (turnTo - turn) * (1 - Math.exp(-dt * 5));
+    viewing = reduce ? viewingTo : viewing + (viewingTo - viewing) * (1 - Math.exp(-dt * 7));
     if (!held) { drag += dragV; dragV *= Math.exp(-dt * 5); drag -= drag * (1 - Math.exp(-dt * 1.4)); }
-    bag.rotation.set(0.02 - pointer.y * 0.06, turn + drag + pointer.x * 0.28 + Math.sin(t * 0.6) * 0.16, Math.sin(t * 0.8) * 0.025);
+    bag.rotation.set(0.02 - pointer.y * 0.06, turn + drag + pointer.x * 0.28 + Math.sin(t * 0.6) * 0.16 + viewing * Math.PI, Math.sin(t * 0.8) * 0.025);
+    bag.scale.setScalar(1 - viewing * 0.38);
     bag.position.y = reduce ? 0 : Math.sin(t * 1.3) * 0.07;
 
     sets.forEach((items, n) => items.forEach(o => {
@@ -269,6 +272,7 @@ window.buildOrigin = function (THREE, RoundedBoxGeometry, beanGeo, beanMat) {
   return {
     group,
     update,
+    setViewing(active) { viewingTo = active ? 1 : 0; },
     select(list, i) {
       farms = list;
       if (i !== want) turnTo += Math.PI * 2;

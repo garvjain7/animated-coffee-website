@@ -21,7 +21,7 @@ The fonts and Three.js are bundled locally after installation.
 - Checkout lets you choose an available pickup time. Payment is at the counter.
 - Track Coffee shows Scheduled, In the queue, preparation stages and the ready pickup pass. Preparation runs in real time for up to ten minutes.
 - The live status island keeps the current order accessible. Open Order history in the tracker to view receipts and reorder a previous selection.
-- The Beans section includes **From bean to cup**, a short animated coffee journey. During a wait, **Follow the bean** expands the same video directly inside the tracker. Playback stops when the panel or tracker closes, or when the order is ready.
+- In the Beans section, the 3D bag sits above a play control labeled with the selected origin. Opening it flips the bag into a large, lazy-loaded player with clickable Harvest, Ship, Roast and Brew chapters. The same video is available as **Follow the bean** in the tracker while an order is preparing.
 - Guest Wi-Fi is a demo reveal-and-copy panel in the tracker.
 
 Orders, tracking and history are simulated in memory and reset on refresh. No order is sent to a café. The bag alone is saved in localStorage and syncs across tabs. There is no backend, database, payment processing or account system.
