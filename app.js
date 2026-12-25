@@ -9,6 +9,23 @@ import { initNotices, notify } from './notices.js';
   const money = n => '$' + n.toFixed(2);
   initNotices();
   const tracker = initTracker();
+  const journeyDialog = $('#journeyDialog'), journeyVideo = $('#journeyVideo');
+  $('#watchJourney').addEventListener('click', () => {
+    journeyDialog.showModal();
+    journeyVideo.src = '/media/coffee-journey.mp4';
+    journeyVideo.play().catch(() => { /* Native controls remain available. */ });
+  });
+  $('#closeJourney').addEventListener('click', () => journeyDialog.close());
+  journeyDialog.addEventListener('close', () => {
+    journeyVideo.pause();
+    journeyVideo.removeAttribute('src');
+    journeyVideo.load();
+  });
+  journeyDialog.addEventListener('click', e => {
+    if (e.target !== journeyDialog) return;
+    const r = journeyDialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) journeyDialog.close();
+  });
 
   /* Compact navigation on narrow screens */
   const header = $('.nav');
@@ -301,6 +318,21 @@ import { initNotices, notify } from './notices.js';
   function saveBag() {
     try { localStorage.setItem(storageKey, JSON.stringify(bag)); } catch { /* Keep the in-memory bag. */ }
   }
+  addEventListener('slosh-reorder', e => {
+    for (const item of e.detail) {
+      let left = item.qty;
+      for (const existing of bag.filter(x => x.name === item.name && x.detail === item.detail && x.price === item.price)) {
+        const amount = Math.min(20 - existing.qty, left);
+        existing.qty += amount; left -= amount;
+      }
+      while (left > 0) {
+        const qty = Math.min(20, left);
+        bag.push({ ...item, qty }); left -= qty;
+      }
+    }
+    saveBag(); drawBag(); openBag(true);
+    notify('Coffee restored', 'Your previous selection is in the bag.', 'success');
+  });
   function showView(view) {
     $('#bagView').hidden = view !== 'bag';
     $('#reviewForm').hidden = view !== 'review';
@@ -308,7 +340,7 @@ import { initNotices, notify } from './notices.js';
     $('#bagTitle').textContent = view === 'review' ? 'Pickup details' : view === 'confirmation' ? 'Thank you' : 'Your order';
   }
   function openBag(open) {
-    if (open && !drawer.open) { showView('bag'); drawer.showModal(); }
+    if (open) { showView('bag'); if (!drawer.open) drawer.showModal(); }
     if (!open && drawer.open) drawer.close();
   }
   const bagTotal = () => bag.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -417,7 +449,7 @@ import { initNotices, notify } from './notices.js';
     }
     const number = (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5)).toUpperCase();
     const trackingNumber = '#S-' + number;
-    tracker.record({ number: trackingNumber, items: bag.map(({ name, qty }) => ({ name, qty })) });
+    tracker.record({ number: trackingNumber, pickupAt: Number(time.value), items: bag.map(item => ({ ...item })) });
     $('#confirmNumber').textContent = '#S-' + number;
     $('#confirmDetails').textContent = name.value.trim() + ' · ' + pickupLabel(Number(time.value));
     $('#pickupHelp').textContent = 'Pay at the counter. This frontend preview does not send orders.';

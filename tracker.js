@@ -1,7 +1,6 @@
 import { notify } from './notices.js';
-const KEY = 'slosh-virtual-tracks-v1';
-const SPEED = 5;
 const DURATION = 600;
+const PREP_WINDOW = DURATION * 1000;
 // Demo credential. Replace with the café's guest-network password for a real deployment.
 const WIFI_PASSWORD = 'SLOSH-Guest-2026';
 const STAGES = [
@@ -61,26 +60,82 @@ export function initTracker() {
       notify('Copy unavailable', 'Select the visible password to copy.', 'error');
     }
   });
-  let orders = [], selected = '', interval = 0, liveInterval = 0, currentStage = -1, liveNumber = '';
-  function read() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
-      if (Array.isArray(saved)) orders = saved.filter(o => o && typeof o.number === 'string'
-        && Number.isFinite(o.started) && Array.isArray(o.items)
-        && o.items.every(i => i && typeof i.name === 'string' && Number.isInteger(i.qty) && i.qty > 0))
-        .slice(0, 20).map(o => ({ ...o, timings: validTimings(o.timings) ? o.timings : makeTimings(o.number, o.items) }));
-    } catch { /* Tracking still works for this tab. */ }
+  // Orders and receipts live only for this page session.
+  let orders = [], selected = '', interval = 0, liveInterval = 0, currentStage = -3, liveNumber = '';
+  const historyView = $('#historyView');
+  const waitFeature = $('#waitFeature'), waitToggle = $('#waitVideoToggle');
+  const waitPanel = $('#waitVideoPanel'), waitVideo = $('#waitVideo');
+  function closeWaitVideo() {
+    waitVideo.pause();
+    waitFeature.classList.remove('is-open');
+    waitToggle.setAttribute('aria-expanded', 'false');
+    waitPanel.inert = true;
+    if (waitVideo.hasAttribute('src')) {
+      waitVideo.removeAttribute('src');
+      waitVideo.load();
+    }
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(orders)); } catch { /* Keep the in-memory preview. */ }
+  waitToggle.addEventListener('click', () => {
+    if (waitToggle.getAttribute('aria-expanded') === 'true') { closeWaitVideo(); return; }
+    waitFeature.classList.add('is-open');
+    waitToggle.setAttribute('aria-expanded', 'true');
+    waitPanel.inert = false;
+    waitVideo.src = '/media/coffee-journey.mp4';
+    waitVideo.play().catch(() => { /* The player controls remain available. */ });
+  });
+  function showJourney(history) {
+    historyView.hidden = !history;
+    $('#journeyHistory').setAttribute('aria-pressed', String(history));
+    $('#journeyTrack').setAttribute('aria-pressed', String(!history));
+    if (history) {
+      closeWaitVideo();
+      $('#trackerEmpty').hidden = true;
+      $('#trackerContent').hidden = true;
+      clearInterval(interval); interval = 0;
+      renderHistory();
+    } else {
+      renderList(); startClock();
+    }
   }
-  function validTimings(t) {
-    return Array.isArray(t) && t.length === 4 && t.every(n => Number.isInteger(n) && n > 0)
-      && t.reduce((a, b) => a + b, 0) <= DURATION;
+  function renderHistory() {
+    const list = $('#historyList');
+    list.replaceChildren();
+    if (!orders.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Your coffee receipts will appear here after checkout.';
+      list.append(empty); return;
+    }
+    orders.forEach(order => {
+      const card = document.createElement('article');
+      card.className = 'history-receipt';
+      const meta = document.createElement('p');
+      meta.className = 'mono';
+      meta.textContent = order.number + ' · ' + (stageFor(elapsed(order), order) === 4 ? 'Ready' : 'Active');
+      const title = document.createElement('h3');
+      title.textContent = order.items.map(i => i.qty + ' × ' + i.name).join(', ');
+      const actions = document.createElement('div');
+      actions.className = 'receipt-actions';
+      const track = document.createElement('button');
+      track.type = 'button'; track.textContent = 'View order';
+      track.addEventListener('click', () => { selected = order.number; showJourney(false); });
+      const reorder = document.createElement('button');
+      reorder.type = 'button'; reorder.textContent = 'Reorder ↗';
+      reorder.addEventListener('click', () => {
+        dialog.close();
+        dispatchEvent(new CustomEvent('slosh-reorder', { detail: order.items.map(i => ({ ...i })) }));
+      });
+      actions.append(track, reorder); card.append(meta, title, actions); list.append(card);
+    });
   }
+  $('#journeyTrack').addEventListener('click', () => showJourney(false));
+  $('#journeyHistory').addEventListener('click', () => showJourney(true));
   const duration = o => o.timings.reduce((a, b) => a + b, 0);
-  const elapsed = o => Math.max(0, Math.min(duration(o), Math.floor((Date.now() - o.started) / 1000 * SPEED)));
+  const scheduled = o => Date.now() < o.started;
+  const elapsed = o => Math.max(0, Math.min(duration(o), Math.floor((Date.now() - o.started) / 1000)));
+  const clockText = seconds => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  const untilStart = o => Math.max(0, Math.ceil((o.started - Date.now()) / 1000));
   function stageFor(seconds, order) {
+    if (scheduled(order)) return Number.isFinite(order.pickupAt) && order.pickupAt - Date.now() > 3600000 ? -2 : -1;
     let end = 0;
     const i = order.timings.findIndex(t => seconds < (end += t));
     return i < 0 ? 4 : i;
@@ -109,10 +164,12 @@ export function initTracker() {
         notify('Coffee ready', order.number + ' · collect at the counter', 'success');
       }
       $('#liveNumber').textContent = order.number + (pending.length > 1 ? ' · ' + pending.length + ' updates' : '');
-      const title = STAGES[stage].title;
+      const title = stage === -2 ? 'Scheduled' : stage === -1 ? 'In the queue' : STAGES[stage].title;
       if ($('#liveStage').textContent !== title) $('#liveStage').textContent = title;
       const limitLeft = Math.max(0, DURATION - seconds);
-      $('#liveTime').textContent = remaining === 0 ? 'Ready' : String(Math.floor(limitLeft / 60)).padStart(2, '0') + ':' + String(limitLeft % 60).padStart(2, '0');
+      $('#liveTime').textContent = remaining === 0 ? 'Ready' : clockText(stage < 0 ? untilStart(order) : limitLeft);
+      $('#liveTimeLabel').textContent = stage < 0 ? 'until preparation' : 'max prep time left';
+      $('#liveOpen').textContent = stage === 4 ? 'Show pickup pass ↗' : 'Open tracker ↗';
       $('#liveProgress').style.width = Math.round(seconds / duration(order) * 100) + '%';
       $('#liveDismiss').hidden = remaining > 0;
     }
@@ -124,7 +181,7 @@ export function initTracker() {
   $('#liveOpen').addEventListener('click', () => { expandLive(false); open(liveNumber); });
   $('#liveDismiss').addEventListener('click', () => {
     const order = orders.find(o => o.number === liveNumber);
-    if (order && elapsed(order) >= duration(order)) { order.dismissed = true; save(); expandLive(false); updateLive(); }
+    if (order && elapsed(order) >= duration(order)) { order.dismissed = true; expandLive(false); updateLive(); }
   });
   function drawClock() {
     const order = orders.find(o => o.number === selected);
@@ -132,18 +189,34 @@ export function initTracker() {
     const seconds = elapsed(order), remaining = duration(order) - seconds;
     if (!remaining && interval) { clearInterval(interval); interval = 0; }
     const stage = stageFor(seconds, order), pct = Math.round(seconds / duration(order) * 100);
+    if (stage === 4 && !waitFeature.hidden) {
+      const focusWasInFeature = waitFeature.contains(document.activeElement);
+      closeWaitVideo();
+      waitFeature.hidden = true;
+      if (focusWasInFeature) { $('#trackStageTitle').tabIndex = -1; $('#trackStageTitle').focus({ preventScroll: true }); }
+    } else if (stage !== 4) waitFeature.hidden = false;
+    $('#trackerContent').classList.toggle('has-pickup-pass', stage === 4);
+    $('#pickupPass').hidden = stage !== 4;
+    if (stage === 4) {
+      $('#passNumber').textContent = order.number;
+      $('#passItems').textContent = order.items.map(i => i.qty + ' × ' + i.name).join(' · ');
+    }
     const limitLeft = Math.max(0, DURATION - seconds);
-    $('#trackTimer').textContent = remaining === 0 ? 'Ready' : String(Math.floor(limitLeft / 60)).padStart(2, '0') + ':' + String(limitLeft % 60).padStart(2, '0');
+    const clock = $('.track-clock');
+    clock.classList.toggle('is-finished', stage === 4);
+    clock.setAttribute('aria-hidden', String(stage === 4));
+    $('#trackClockLabel').textContent = stage < 0 ? 'Starts in' : 'Max prep time left';
+    if (stage !== 4) $('#trackTimer').textContent = clockText(stage < 0 ? untilStart(order) : limitLeft);
     $('#trackProgress').style.width = pct + '%';
     progress.setAttribute('aria-valuenow', String(pct));
     if (stage !== currentStage) {
       const previousStage = currentStage;
       currentStage = stage;
-      studio.dataset.step = stage;
-      $('#studioStation').textContent = String(stage + 1).padStart(2, '0') + ' / 05';
-      document.querySelectorAll('.studio-art-step').forEach(el => el.classList.toggle('is-current', +el.dataset.art === stage));
-      $('#trackStageLabel').textContent = 'Stage ' + (stage + 1) + ' of ' + STAGES.length;
-      $('#trackStageTitle').textContent = STAGES[stage].title;
+      studio.dataset.step = Math.max(0, stage);
+      $('#studioStation').textContent = String(Math.max(0, stage) + 1).padStart(2, '0') + ' / 05';
+      document.querySelectorAll('.studio-art-step').forEach(el => el.classList.toggle('is-current', +el.dataset.art === Math.max(0, stage)));
+      $('#trackStageLabel').textContent = stage < 0 ? 'Awaiting preparation' : 'Stage ' + (stage + 1) + ' of ' + STAGES.length;
+      $('#trackStageTitle').textContent = stage === -2 ? 'Scheduled' : stage === -1 ? 'In the queue' : STAGES[stage].title;
       if (previousStage >= 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         $('#trackStageTitle').animate([
           { opacity: 0, transform: 'translateY(7px)' },
@@ -159,7 +232,7 @@ export function initTracker() {
   }
   function renderOrder() {
     const order = orders.find(o => o.number === selected);
-    currentStage = -1;
+    currentStage = -3;
     $('#trackReference').textContent = order ? 'Order ' + order.number : '';
     $('#trackItems').textContent = order ? order.items.map(i => i.qty + ' × ' + i.name).join(' · ') : '';
     drawClock();
@@ -184,9 +257,8 @@ export function initTracker() {
     li.append(num, label); return li;
   }));
   function open(number) {
-    read();
     selected = number || orders[0]?.number || '';
-    renderList();
+    showJourney(false);
     if (!dialog.open) dialog.showModal();
     startClock();
   }
@@ -207,19 +279,15 @@ export function initTracker() {
     const r = dialog.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
   });
-  dialog.addEventListener('close', () => { clearInterval(interval); interval = 0; openWifi(false); });
-  picker.addEventListener('change', () => { selected = picker.value; renderOrder(); startClock(); });
-  addEventListener('storage', e => {
-    if (e.key === KEY || e.key === null) { read(); updateLive(); if (dialog.open) { renderList(); startClock(); } }
-  });
-  read();
+  dialog.addEventListener('close', () => { clearInterval(interval); interval = 0; openWifi(false); closeWaitVideo(); });
+  picker.addEventListener('change', () => { closeWaitVideo(); selected = picker.value; renderOrder(); startClock(); });
   updateLive();
   return {
     open,
-    record({ number, items }) {
-      read();
-      orders = [{ number, items, started: Date.now(), timings: makeTimings(number, items) }, ...orders.filter(o => o.number !== number)].slice(0, 20);
-      save();
+    record({ number, items, pickupAt }) {
+      const now = Date.now();
+      const started = Number.isFinite(pickupAt) ? Math.max(now, pickupAt - PREP_WINDOW) : now;
+      orders = [{ number, items, started, pickupAt, timings: makeTimings(number, items) }, ...orders.filter(o => o.number !== number)].slice(0, 20);
       updateLive();
     }
   };
