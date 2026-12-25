@@ -132,7 +132,7 @@ button{cursor:pointer;background:none;border:0}
 .farm-list .num{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;border:1.5px solid currentColor}
 .farm-list button[aria-pressed="true"]{background:#FFF6E6;color:#2A130A}
 .farm-list button[aria-pressed="true"] .num{background:var(--c);border-color:var(--c);color:#FFF6E6}
-.origin-wrap{position:relative;height:660px;perspective:1100px}
+.origin-wrap{position:relative;height:690px;perspective:1100px}
 .farm-giant{position:absolute;z-index:1;left:50%;top:14%;transform:translate(-50%,-50%);font-family:var(--display);font-size:min(calc(70vw / var(--len,5)),200px);line-height:1;white-space:nowrap;color:var(--ink);opacity:.16;pointer-events:none}
 .origin-stage{position:absolute;inset:0;z-index:3;cursor:grab;touch-action:pan-y;display:flex;align-items:end;justify-content:center;transform-origin:50% 48%;transition:transform .48s cubic-bezier(.2,.7,.2,1),opacity .25s}
 .origin-stage:active{cursor:grabbing}
@@ -149,7 +149,7 @@ button{cursor:pointer;background:none;border:0}
 @media (max-width:760px){
   .origins-grid{grid-template-columns:1fr}
   .farm-list{grid-template-columns:1fr 1fr;order:0}
-  .origin-wrap{height:500px;order:1}
+  .origin-wrap{height:560px;order:1}
   .farm-info{order:2}
   .farm-list button{font-size:17px;padding:8px;gap:8px}
   .farm-list .num{display:none}
@@ -871,21 +871,25 @@ body:has(dialog[open]) .coffee-live { display: none; }
   white-space: nowrap; text-shadow: 0 1px 8px color-mix(in srgb,var(--bg) 48%,transparent);
 }
 .origin-play {
-  display: flex; align-items: center; justify-content: center; gap: 9px;
-  width: 100%; min-height: 48px; padding: 8px 12px;
+  display: flex; align-items: center; gap: 11px;
+  width: 100%; min-height: 72px; padding: 8px 12px 8px 8px;
   border: 1px solid color-mix(in srgb,var(--ink) 64%,transparent);
-  border-radius: 999px; background: var(--ink); color: var(--bg);
-  font: 700 clamp(11px, 1vw, 14px)/1.2 var(--body);
+  border-radius: 15px; background: #2a130a; color: #f3e9d8;
+  text-align: left; font: 700 clamp(12px, 1.05vw, 14px)/1.25 var(--body);
   box-shadow: 0 4px 0 color-mix(in srgb,var(--ink) 55%,transparent);
   cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s;
 }
 .origin-play:hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb,var(--ink) 55%,transparent); }
 .origin-play:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb,var(--ink) 55%,transparent); }
-.origin-play-mark {
-  display: grid; place-items: center; width: 27px; height: 27px; flex: none;
-  border-radius: 50%; background: var(--tang); color: #2a130a; font-size: 10px;
+.origin-video-thumb {
+  display: grid; place-items: center; width: 92px; aspect-ratio: 16/10; flex: none;
+  border-radius: 9px; background: #769853 url('/media/journey-poster.webp') center/cover;
 }
-.origin-play > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.origin-video-thumb i {
+  display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%;
+  background: #f3e9d8; color: #2a130a; font: normal 11px var(--body);
+}
+.origin-play > span:nth-child(2) { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .origin-open-mark { margin-left: auto; font-size: 17px; }
 .origin-drag { margin: 0; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .origin-wrap::after {
