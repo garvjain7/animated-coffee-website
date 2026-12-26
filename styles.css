@@ -147,9 +147,7 @@ button{cursor:pointer;background:none;border:0}
 .meters b{width:11px;height:15px;border-radius:50%;border:1.5px solid currentColor;rotate:25deg;transition:background .3s}
 .meters b.on{background:currentColor}
 @media (max-width:1100px){
-  .origins-grid{grid-template-columns:1fr}
-  .farm-list{grid-template-columns:repeat(2,max-content);justify-content:center;gap:12px 20px}
-  .origin-wrap{grid-column:1}
+  .origins-grid{grid-template-columns:230px minmax(0,1fr)}
   .farm-info{grid-column:1/-1;max-width:520px;width:100%;justify-self:center}
 }
 @media (max-width:760px){
@@ -206,7 +204,7 @@ footer{display:flex;justify-content:space-between;position:relative;z-index:3}
   .lab-grid{grid-template-columns:1fr 1fr}
   .lab-stage{height:520px}
   .ticket{grid-column:1/-1;max-width:460px;width:100%;justify-self:center}
-  .origins-grid{grid-template-columns:1fr}
+  .origins-grid{grid-template-columns:220px 1fr}
   .farm-info{grid-column:1/-1}
 }
 @media (max-width:760px){
