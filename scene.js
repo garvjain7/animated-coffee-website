@@ -1,3 +1,5 @@
+import { addFrameTask } from './frame-loop.js';
+
 /* The 3D glass: liquid, ice, pour stream, straw, beans.
    app.js talks to it through window.Cup. Classic script + dynamic import,
    so index.html also works when opened straight from disk. */
@@ -387,7 +389,8 @@
     });
     addEventListener('pointerup', () => dragging = false);
     addEventListener('pointercancel', () => dragging = false);
-    let lastScroll = scrollY;
+    let lastScroll = scrollY, scrollActiveUntil = 0;
+    addEventListener('scroll', () => { scrollActiveUntil = performance.now() + 90; }, { passive: true });
 
     /* ---------- where the glass sits in each section ---------- */
     const heroElement = document.querySelector('.hero');
@@ -468,30 +471,26 @@
       };
     }
 
-    let frameId = 0, lost = false, quality = 0, slow = 0, lastDraw = 0;
+    let stopFrame = null, lost = false, quality = 0, slow = 0, lastDraw = 0;
     const fullDropGeometry = drops.geometry;
     const lowDropGeometry = new THREE.SphereGeometry(1, 6, 4);
     function schedule() {
-      if (!frameId && !document.hidden && !lost && Cup.mode !== 'off') {
+      if (!stopFrame && !document.hidden && !lost && Cup.mode !== 'off') {
         last = performance.now();
-        frameId = requestAnimationFrame(frame);
+        stopFrame = addFrameTask(frame);
       }
     }
     canvas.addEventListener('webglcontextlost', e => {
       e.preventDefault(); lost = true; Cup.ready = false;
-      if (frameId) cancelAnimationFrame(frameId);
-      frameId = 0; window.sloshFallback();
+      stopFrame?.(); stopFrame = null; window.sloshFallback();
     });
     canvas.addEventListener('webglcontextrestored', () => { lost = false; schedule(); });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && frameId) { cancelAnimationFrame(frameId); frameId = 0; }
+    addEventListener('slosh-mode', () => {
+      if (Cup.mode === 'off') { stopFrame?.(); stopFrame = null; }
       else schedule();
     });
-    addEventListener('slosh-mode', schedule);
     function frame(now) {
-      frameId = 0;
-      if (document.hidden || lost || Cup.mode === 'off') return;
-      frameId = requestAnimationFrame(frame);
+      if (document.hidden || lost || Cup.mode === 'off') { stopFrame = null; return false; }
       if (quality && now - lastDraw < 32) return;
       const elapsed = lastDraw ? now - lastDraw : 0;
       lastDraw = now;
@@ -523,7 +522,8 @@
       // placement
       const [px, py, frac] = pose();
       const gx = px * halfW, gy = py * halfH, gs = frac * 2 * halfH / 3.15;
-      const follow = kp;
+      // Scroll-driven placement follows the DOM slot directly; reserve easing for mode changes.
+      const follow = performance.now() < scrollActiveUntil ? 1 : kp;
       cur.x += (gx - cur.x) * follow;
       cur.y += (gy - cur.y) * follow;
       cur.s += (gs - cur.s) * follow;
@@ -629,7 +629,7 @@
 
       // beans drift, scatter from the cursor, and ride the scroll
       const heroRect = heroElement.getBoundingClientRect();
-      const protectedRects = beanTextZones.map(el => el.getBoundingClientRect());
+      const protectedRects = heroRect.bottom > 0 && heroRect.top < H ? beanTextZones.map(el => el.getBoundingClientRect()) : [];
       const wantBeans = Math.max(0, Math.min(1, (heroRect.bottom / H - 0.35) / 0.4));
       beanAlpha += (wantBeans - beanAlpha) * kp;
       beans.visible = heroRect.bottom > 0 && heroRect.top < H;

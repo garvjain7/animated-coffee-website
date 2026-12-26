@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" fill="none">
+  <defs>
+    <linearGradient id="glassDrink" x1="60" y1="80" x2="184" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#71391f"/>
+      <stop offset=".48" stop-color="#bd7441"/>
+      <stop offset=".72" stop-color="#e1b67c"/>
+      <stop offset="1" stop-color="#f0d3a6"/>
+    </linearGradient>
+    <linearGradient id="glassSide" x1="54" y1="100" x2="84" y2="278" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff4df" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#fff4df" stop-opacity=".08"/>
+    </linearGradient>
+    <clipPath id="cupBody"><path d="M43 86h154l-20 208q-57 29-114 0L43 86Z"/></clipPath>
+  </defs>
+  <ellipse cx="120" cy="319" rx="73" ry="11" fill="#2a130a" fill-opacity=".16"/>
+  <path d="m151 91 23-76" stroke="#f3e9d8" stroke-width="13" stroke-linecap="round"/>
+  <path d="m151 91 23-76" stroke="#ff5a1f" stroke-width="10" stroke-dasharray="12 12"/>
+  <path d="M43 86h154l-20 208q-57 29-114 0L43 86Z" fill="url(#glassDrink)" stroke="#54301e" stroke-width="3" stroke-linejoin="round"/>
+  <g clip-path="url(#cupBody)">
+    <path d="M39 151c24-12 49 13 75 0s53-14 90 0v157H39V151Z" fill="#71391f" fill-opacity=".35"/>
+    <path d="M39 177c24-12 49 13 75 0s53-14 90 0" stroke="#f0d3a6" stroke-opacity=".82" stroke-width="7"/>
+    <path d="M51 118 72 285" stroke="url(#glassSide)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M165 121 149 282" stroke="#fff4df" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="120" cy="86" rx="77" ry="18" fill="#f2d6a5" stroke="#54301e" stroke-width="3"/>
+  <ellipse cx="120" cy="87" rx="66" ry="10" fill="#68331d"/>
+  <g fill="#fff4df" fill-opacity=".66" stroke="#a67a55" stroke-width="1.5">
+    <rect x="66" y="67" width="36" height="29" rx="6" transform="rotate(-15 84 82)"/>
+    <rect x="107" y="61" width="38" height="31" rx="6" transform="rotate(12 126 76)"/>
+    <rect x="146" y="74" width="32" height="25" rx="6" transform="rotate(-10 162 85)"/>
+  </g>
+  <text x="120" y="209" text-anchor="middle" fill="#fff4df" font-family="Georgia,serif" font-size="29" font-style="italic" font-weight="700">SLOSH.</text>
+</svg>

@@ -1,4 +1,5 @@
 import { notify } from './notices.js';
+import { addFrameTask, wakeFrameLoop } from './frame-loop.js';
 const DURATION = 600;
 const PREP_WINDOW = DURATION * 1000;
 // Demo credential. Replace with the café's guest-network password for a real deployment.
@@ -61,7 +62,8 @@ export function initTracker() {
     }
   });
   // Orders and receipts live only for this page session.
-  let orders = [], selected = '', interval = 0, liveInterval = 0, currentStage = -3, liveNumber = '';
+  let orders = [], selected = '', clockActive = false, liveActive = false, liveVisible = false, trackerVisible = false, currentStage = -3, liveNumber = '';
+  let lastClockDraw = 0, lastLiveDraw = 0;
   const historyView = $('#historyView');
   const waitFeature = $('#waitFeature'), waitToggle = $('#waitVideoToggle');
   const waitPanel = $('#waitVideoPanel'), waitVideo = $('#waitVideo');
@@ -80,7 +82,7 @@ export function initTracker() {
     waitFeature.classList.add('is-open');
     waitToggle.setAttribute('aria-expanded', 'true');
     waitPanel.inert = false;
-    waitVideo.src = '/media/coffee-journey.mp4';
+    waitVideo.src = '/media/coffee-journey-v2.mp4';
     waitVideo.play().catch(() => { /* The player controls remain available. */ });
   });
   function showJourney(history) {
@@ -91,7 +93,7 @@ export function initTracker() {
       closeWaitVideo();
       $('#trackerEmpty').hidden = true;
       $('#trackerContent').hidden = true;
-      clearInterval(interval); interval = 0;
+      clockActive = false;
       renderHistory();
     } else {
       renderList(); startClock();
@@ -134,6 +136,18 @@ export function initTracker() {
   const elapsed = o => Math.max(0, Math.min(duration(o), Math.floor((Date.now() - o.started) / 1000)));
   const clockText = seconds => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
   const untilStart = o => Math.max(0, Math.ceil((o.started - Date.now()) / 1000));
+  function scheduledText(order) {
+    const seconds = untilStart(order);
+    if (seconds > 24 * 3600) {
+      const at = new Date(order.pickupAt);
+      return at.toLocaleDateString(undefined, { weekday: 'short' }) + ', ' + at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (hours) return `in ${hours}h ${minutes}m`;
+    if (minutes) return `in ${minutes}m`;
+    return `in ${seconds}s`;
+  }
   function stageFor(seconds, order) {
     if (scheduled(order)) return Number.isFinite(order.pickupAt) && order.pickupAt - Date.now() > 3600000 ? -2 : -1;
     let end = 0;
@@ -141,6 +155,16 @@ export function initTracker() {
     return i < 0 ? 4 : i;
   }
   const live = $('#coffeeLive'), liveToggle = $('#liveToggle');
+  const liveObserver = new IntersectionObserver(entries => {
+    liveVisible = entries.some(entry => entry.isIntersecting);
+    wakeFrameLoop();
+  });
+  liveObserver.observe(live);
+  const trackerObserver = new IntersectionObserver(entries => {
+    trackerVisible = entries.some(entry => entry.isIntersecting);
+    wakeFrameLoop();
+  });
+  trackerObserver.observe(dialog);
   function expandLive(open) {
     live.classList.toggle('is-expanded', open);
     liveToggle.setAttribute('aria-expanded', String(open));
@@ -167,16 +191,20 @@ export function initTracker() {
       const title = stage === -2 ? 'Scheduled' : stage === -1 ? 'In the queue' : STAGES[stage].title;
       if ($('#liveStage').textContent !== title) $('#liveStage').textContent = title;
       const limitLeft = Math.max(0, DURATION - seconds);
-      $('#liveTime').textContent = remaining === 0 ? 'Ready' : clockText(stage < 0 ? untilStart(order) : limitLeft);
-      $('#liveTimeLabel').textContent = stage < 0 ? 'until preparation' : 'max prep time left';
+      $('#liveTime').textContent = remaining === 0 ? 'Ready' : stage < 0 ? scheduledText(order) : clockText(limitLeft);
+      $('#liveTimeLabel').textContent = stage === -2 ? 'pickup time' : stage === -1 ? 'until preparation' : 'max prep time left';
       $('#liveOpen').textContent = stage === 4 ? 'Show pickup pass ↗' : 'Open tracker ↗';
       $('#liveProgress').style.width = Math.round(seconds / duration(order) * 100) + '%';
       $('#liveDismiss').hidden = remaining > 0;
     }
-    if (pending.some(o => elapsed(o) < duration(o))) {
-      if (!liveInterval) liveInterval = setInterval(updateLive, 1000);
-    } else { clearInterval(liveInterval); liveInterval = 0; }
+    liveActive = pending.some(o => elapsed(o) < duration(o));
+    wakeFrameLoop();
   }
+  addFrameTask(now => {
+    if (!liveActive || !liveVisible) return false;
+    if (now - lastLiveDraw >= 1000) { lastLiveDraw = now; updateLive(); }
+    return liveActive && liveVisible;
+  });
   liveToggle.addEventListener('click', () => expandLive(liveToggle.getAttribute('aria-expanded') !== 'true'));
   $('#liveOpen').addEventListener('click', () => { expandLive(false); open(liveNumber); });
   $('#liveDismiss').addEventListener('click', () => {
@@ -187,7 +215,7 @@ export function initTracker() {
     const order = orders.find(o => o.number === selected);
     if (!order) return;
     const seconds = elapsed(order), remaining = duration(order) - seconds;
-    if (!remaining && interval) { clearInterval(interval); interval = 0; }
+    if (!remaining) clockActive = false;
     const stage = stageFor(seconds, order), pct = Math.round(seconds / duration(order) * 100);
     if (stage === 4 && !waitFeature.hidden) {
       const focusWasInFeature = waitFeature.contains(document.activeElement);
@@ -205,8 +233,8 @@ export function initTracker() {
     const clock = $('.track-clock');
     clock.classList.toggle('is-finished', stage === 4);
     clock.setAttribute('aria-hidden', String(stage === 4));
-    $('#trackClockLabel').textContent = stage < 0 ? 'Starts in' : 'Max prep time left';
-    if (stage !== 4) $('#trackTimer').textContent = clockText(stage < 0 ? untilStart(order) : limitLeft);
+    $('#trackClockLabel').textContent = stage === -2 ? 'Scheduled · pickup' : stage === -1 ? 'Starts in' : 'Max prep time left';
+    if (stage !== 4) $('#trackTimer').textContent = stage < 0 ? scheduledText(order) : clockText(limitLeft);
     $('#trackProgress').style.width = pct + '%';
     progress.setAttribute('aria-valuenow', String(pct));
     if (stage !== currentStage) {
@@ -221,7 +249,7 @@ export function initTracker() {
         $('#trackStageTitle').animate([
           { opacity: 0, transform: 'translateY(7px)' },
           { opacity: 1, transform: 'translateY(0)' }
-        ], { duration: 450, easing: 'cubic-bezier(.22,.7,.25,1)' });
+        ], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
       document.querySelectorAll('#trackStages li').forEach((el, i) => {
         el.classList.toggle('is-done', i < stage);
@@ -263,10 +291,16 @@ export function initTracker() {
     startClock();
   }
   function startClock() {
-    clearInterval(interval);
     const order = orders.find(o => o.number === selected);
-    interval = order && elapsed(order) < duration(order) ? setInterval(drawClock, 200) : 0;
+    clockActive = !!order && elapsed(order) < duration(order);
+    lastClockDraw = 0;
+    wakeFrameLoop();
   }
+  addFrameTask(now => {
+    if (!clockActive || !trackerVisible || !dialog.open) return false;
+    if (now - lastClockDraw >= 1000) { lastClockDraw = now; drawClock(); }
+    return clockActive && trackerVisible && dialog.open;
+  });
   $('#trackCoffee').addEventListener('click', () => open());
   $('#viewTracking').addEventListener('click', () => {
     $('#drawer').close();
@@ -275,14 +309,15 @@ export function initTracker() {
   $('#closeTracker').addEventListener('click', () => dialog.close());
   $('#trackerMenu').addEventListener('click', () => {
     dialog.close();
-    $('#drinks').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (window.sloshNavigateTo) window.sloshNavigateTo($('#drinks'), '#drinks');
+    else $('#drinks').scrollIntoView({ behavior: 'smooth' });
   });
   dialog.addEventListener('click', e => {
     if (e.target !== dialog) return;
     const r = dialog.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
   });
-  dialog.addEventListener('close', () => { clearInterval(interval); interval = 0; openWifi(false); closeWaitVideo(); });
+  dialog.addEventListener('close', () => { clockActive = false; openWifi(false); closeWaitVideo(); });
   picker.addEventListener('change', () => { closeWaitVideo(); selected = picker.value; renderOrder(); startClock(); });
   updateLive();
   return {

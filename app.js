@@ -1,5 +1,6 @@
 import { initTracker } from './tracker.js';
 import { initNotices, notify } from './notices.js';
+import { addFrameTask, wakeFrameLoop } from './frame-loop.js';
 /* Page behaviour: loader, scroll, drink lab, flavour shapes, receipts, bag. */
 (function () {
   const $ = s => document.querySelector(s);
@@ -48,7 +49,7 @@ import { initNotices, notify } from './notices.js';
           { opacity: .6, transform: `translate(${x}px,${y}px) scale(${sx},${sy}) rotateY(-62deg)` },
           { opacity: 1, transform: 'translate(0,0) scale(1,1) rotateY(0deg)' }
         ],
-      { duration: reduceMotion ? 180 : 720, easing: reduceMotion ? 'ease-out' : 'cubic-bezier(.18,.82,.2,1)', fill: 'both' }
+      { duration: reduceMotion ? 180 : 720, easing: reduceMotion ? 'ease-out' : 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }
     );
   }
   function closeJourney() {
@@ -68,7 +69,7 @@ import { initNotices, notify } from './notices.js';
     $('#journeyPlayerOrigin').textContent = 'SLOSH / ' + $('#fName').textContent;
     originWrap.classList.add('is-playing');
     Cup.setOriginViewing?.(true);
-    journeyVideo.src = '/media/coffee-journey.mp4';
+    journeyVideo.src = '/media/coffee-journey-v2.mp4';
     journeyDialog.showModal();
     journeyPlayerMotion($('#watchJourney').getBoundingClientRect());
     updateJourneyTimeline();
@@ -133,8 +134,46 @@ import { initNotices, notify } from './notices.js';
 
   const steps = $$('.step');
   let stepNow = 0;
+  let navigationJumping = false;
+  function finishNavigationJump() {
+    if (!navigationJumping) return;
+    navigationJumping = false;
+    document.body.classList.remove('nav-jump');
+    onScroll();
+  }
+  function navigateTo(target, hash) {
+    if (!target) return;
+    navigationJumping = true;
+    document.body.classList.add('nav-jump');
+    if (hash && location.hash !== hash) {
+      const nextUrl = new URL(location.href);
+      nextUrl.hash = hash;
+      history.pushState(null, '', nextUrl);
+    }
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = Math.max(0, scrollY + target.getBoundingClientRect().top);
+    window.scrollTo(0, top);
+    finishNavigationJump();
+    if (!reducedMotion) {
+      target.animate(
+        [{ transform: 'translateY(7px)' }, { transform: 'translateY(0)' }],
+        { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' }
+      );
+    }
+  }
+  window.sloshNavigateTo = navigateTo;
+  $$('a[href^="#"]').forEach(link => link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    let id;
+    try { id = decodeURIComponent(link.hash.slice(1)); } catch { return; }
+    const target = document.getElementById(id);
+    if (!target) return;
+    event.preventDefault();
+    navigateTo(target, link.hash);
+  }));
   function onScroll() {
     header.classList.toggle('has-backdrop', scrollY > 18);
+    if (navigationJumping) return;
     const mid = innerHeight * 0.5;
     const sec = sections.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
     if (sec && sec !== current) { current = sec; theme(sec); }
@@ -165,7 +204,9 @@ import { initNotices, notify } from './notices.js';
     setTimeout(() => giant.classList.remove('bump'), 220);
   }
   Cup.onClink = () => Cup.mode === 'ritual' && stepNow === 0 && say('clink');
-  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('scroll', () => {
+    onScroll();
+  }, { passive: true });
   addEventListener('resize', onScroll);
   onScroll();
 
@@ -173,28 +214,40 @@ import { initNotices, notify } from './notices.js';
   const track = $('[data-ticker]');
   track.innerHTML += track.innerHTML;
   let tx = 0, lastY = scrollY, boost = 0;
+  let tickerTransform = '';
   const megaSpans = $$('.mega span');
-  (function tick() {
-    const lvl = Cup.level || 0;
-    $('#gMl').textContent = Math.max(0, Math.round(lvl * 420));
-    const p = Cup.ritual;
-    $('#gTemp').textContent = p < 0.26 ? -6 : Math.round(-6 + 11 * Math.min(1, (p - 0.26) / 0.2) - 1 * Math.max(0, p - 0.5) * 4);
-    const coffee = Math.min(1, Math.max(0, (p - 0.26) / 0.21)), milk = Math.min(1, Math.max(0, (p - 0.52) / 0.2));
-    $('#gStr').textContent = Math.round(coffee * (100 - milk * 42));
-
-    boost += (Math.abs(scrollY - lastY) - boost) * 0.08; lastY = scrollY;
-    if (!reduce) tx -= 0.8 + boost * 0.35;
-    const half = track.scrollWidth / 2;
-    if (-tx > half) tx += half;
-    track.style.transform = `translateX(${tx}px)`;
-
-    const v = $('#visit').getBoundingClientRect();
-    if (v.top < innerHeight && !reduce) {
-      const d = Math.max(0, v.top / innerHeight);
-      megaSpans.forEach((el, i) => el.style.translate = `${d * (i % 2 ? -1 : 1) * 30}vw 0`);
+  let tickerVisible = false, gaugeVisible = false, visitVisible = false, receiptVisible = false;
+  let visitDocumentTop = $('#visit').getBoundingClientRect().top + scrollY;
+  addEventListener('resize', () => { visitDocumentTop = $('#visit').getBoundingClientRect().top + scrollY; }, { passive: true });
+  const motionIO = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.target === track) tickerVisible = e.isIntersecting;
+    else if (e.target.id === 'ritual') gaugeVisible = e.isIntersecting;
+    else if (e.target.id === 'visit') visitVisible = e.isIntersecting;
+    else if (e.target.id === 'guests') receiptVisible = e.isIntersecting;
+    wakeFrameLoop();
+  }));
+  motionIO.observe(track); motionIO.observe($('#ritual')); motionIO.observe($('#visit')); motionIO.observe($('#guests'));
+  const gaugeMl = $('#gMl'), gaugeTemp = $('#gTemp'), gaugeStr = $('#gStr');
+  let gaugeValues = '';
+  const tickerHalf = track.scrollWidth / 2;
+  addFrameTask(() => {
+    if (gaugeVisible) {
+      const p = Cup.ritual;
+      const values = [Math.max(0, Math.round((Cup.level || 0) * 420)), p < 0.26 ? -6 : Math.round(-6 + 11 * Math.min(1, (p - 0.26) / 0.2) - Math.max(0, p - 0.5) * 4), Math.round(Math.min(1, Math.max(0, (p - 0.26) / 0.21)) * (100 - Math.min(1, Math.max(0, (p - 0.52) / 0.2)) * 42))].join('|');
+      if (values !== gaugeValues) { [gaugeMl.textContent, gaugeTemp.textContent, gaugeStr.textContent] = values.split('|'); gaugeValues = values; }
     }
-    requestAnimationFrame(tick);
-  })();
+    if (tickerVisible && !reduce) {
+      boost += (Math.abs(scrollY - lastY) - boost) * 0.08; lastY = scrollY;
+      tx -= 0.8 + boost * 0.35; if (-tx > tickerHalf) tx += tickerHalf;
+      const transform = `translateX(${tx}px)`;
+      if (transform !== tickerTransform) { track.style.transform = transform; tickerTransform = transform; }
+    }
+    if (visitVisible && !reduce) {
+      const d = Math.max(0, (visitDocumentTop - scrollY) / innerHeight);
+      megaSpans.forEach((el, i) => { const value = `${d * (i % 2 ? -1 : 1) * 30}vw 0`; if (el.style.translate !== value) el.style.translate = value; });
+    }
+    return tickerVisible || gaugeVisible || visitVisible;
+  });
 
   /* ---------- reveal ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
@@ -505,7 +558,7 @@ import { initNotices, notify } from './notices.js';
   });
   $('#bagBtn').addEventListener('click', () => openBag(true));
   $('#closeBag').addEventListener('click', () => openBag(false));
-  $('#continueShop').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+  $('#continueShop').addEventListener('click', () => { openBag(false); navigateTo($('#drinks'), '#drinks'); });
   $('#bagList').addEventListener('click', e => {
     const button = e.target.closest('button[data-delta]');
     if (!button) return;
@@ -553,7 +606,7 @@ import { initNotices, notify } from './notices.js';
     showView('confirmation');
     notify('Order confirmed', trackingNumber + ' · virtual preview', 'success');
   });
-  $('#finishOrder').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+  $('#finishOrder').addEventListener('click', () => { openBag(false); navigateTo($('#drinks'), '#drinks'); });
   drawBag();
 
   /* ---------- farms ---------- */
@@ -582,7 +635,7 @@ import { initNotices, notify } from './notices.js';
       reduce
         ? [{ opacity: .05 }, { opacity: .16 }]
         : [{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }],
-      { duration: reduce ? 180 : 700, easing: reduce ? 'ease-out' : 'cubic-bezier(.2,1.4,.4,1)' }
+      { duration: reduce ? 180 : 700, easing: reduce ? 'ease-out' : 'cubic-bezier(.2,.8,.2,1)' }
     );
     // the four loudest notes
     f.v.map((v, n) => [AXES[n], v]).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([label, v], row) => {
@@ -642,7 +695,8 @@ import { initNotices, notify } from './notices.js';
   document.fonts.ready.then(hang);
   hang();
   let last = performance.now(), sy = scrollY;
-  (function swing(now = performance.now()) {
+  addFrameTask(now => {
+    if (!receiptVisible) return false;
     const dt = Math.min(0.033, (now - last) / 1000); last = now;
     const push = Math.max(-0.12, Math.min(0.12, (scrollY - sy) * 0.002)); sy = scrollY;
     cards.forEach((c, i) => {
@@ -650,10 +704,11 @@ import { initNotices, notify } from './notices.js';
         c.v += (-c.a * 18 - c.v * 1.1 + Math.sin(now / 900 + i) * 0.25 * !reduce) * dt + push * (i % 2 ? 1 : -1) * 0.3;
         c.a = Math.max(-0.3, Math.min(0.3, c.a + c.v * dt));
       }
-      c.el.style.transform = `rotate(${c.a}rad)`;
+      const transform = `rotate(${c.a}rad)`;
+      if (c.el.style.transform !== transform) c.el.style.transform = transform;
     });
-    requestAnimationFrame(swing);
-  })();
+    return true;
+  });
 
   /* ---------- visit: open/closed + coffee rings ---------- */
   const rings = [];
