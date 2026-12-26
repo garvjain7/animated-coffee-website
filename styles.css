@@ -136,7 +136,7 @@ button{cursor:pointer;background:none;border:0}
 .farm-list .num{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;border:1.5px solid currentColor}
 .farm-list button[aria-pressed="true"]{background:#FFF6E6;color:#2A130A}
 .farm-list button[aria-pressed="true"] .num{background:var(--c);border-color:var(--c);color:#FFF6E6}
-.origin-wrap{position:relative;height:690px;perspective:1100px}
+.origin-wrap{position:relative;z-index:3;isolation:isolate;height:690px;perspective:1100px}
 .farm-giant{position:absolute;z-index:1;left:50%;top:14%;transform:translate(-50%,-50%);font-family:var(--display);font-size:min(calc(70vw / var(--len,5)),200px);line-height:1;white-space:nowrap;color:var(--ink);opacity:.16;pointer-events:none}
 .origin-stage{position:absolute;inset:0;z-index:3;cursor:grab;touch-action:pan-y;display:flex;align-items:end;justify-content:center;transform-origin:50% 48%;transition:transform .48s var(--ease-standard),opacity .25s var(--ease-out)}
 .origin-stage:active{cursor:grabbing}
