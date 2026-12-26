@@ -180,16 +180,16 @@ setTimeout(window.sloshBootFail, 12000);
         </g>
       </svg>
       <p class="mono menu-status" id="menuStatus"></p>
-      <p class="guide-copy"><strong>Choose a drink</strong> to see its ingredients and customize your cup.</p>
+      <p class="guide-copy"><strong>Pick a drink</strong> to change the cup, then tune its size and extras.</p>
     </div>
   </div>
   <div class="lab-grid">
-    <ul class="drinks" id="drinks" aria-label="Coffee drinks">
-      <li><button data-i="0" aria-pressed="true" style="--c:#a8521c"><span class="dot"></span><strong>Monsoon Latte</strong><span class="price">$5.60</span></button></li>
-      <li><button data-i="1" aria-pressed="false" style="--c:#7a2a06"><span class="dot"></span><strong>Midnight Tonic</strong><span class="price">$5.20</span></button></li>
-      <li><button data-i="2" aria-pressed="false" style="--c:#8d9b35"><span class="dot"></span><strong>Matcha Eclipse</strong><span class="price">$6.10</span></button></li>
-      <li><button data-i="3" aria-pressed="false" style="--c:#c2314a"><span class="dot"></span><strong>Berry Riot</strong><span class="price">$5.90</span></button></li>
-      <li><button data-i="4" aria-pressed="false" style="--c:#6b3d8f"><span class="dot"></span><strong>Ube Dusk</strong><span class="price">$6.00</span></button></li>
+    <ul class="drinks" id="drinks" role="radiogroup" aria-label="Coffee drinks" aria-orientation="vertical">
+      <li role="none"><button role="radio" tabindex="0" data-i="0" aria-checked="true" style="--c:#a8521c"><span class="dot"></span><strong>Monsoon Latte</strong><span class="price">$5.60</span></button></li>
+      <li role="none"><button role="radio" tabindex="-1" data-i="1" aria-checked="false" style="--c:#7a2a06"><span class="dot"></span><strong>Midnight Tonic</strong><span class="price">$5.20</span></button></li>
+      <li role="none"><button role="radio" tabindex="-1" data-i="2" aria-checked="false" style="--c:#8d9b35"><span class="dot"></span><strong>Matcha Eclipse</strong><span class="price">$6.10</span></button></li>
+      <li role="none"><button role="radio" tabindex="-1" data-i="3" aria-checked="false" style="--c:#c2314a"><span class="dot"></span><strong>Berry Riot</strong><span class="price">$5.90</span></button></li>
+      <li role="none"><button role="radio" tabindex="-1" data-i="4" aria-checked="false" style="--c:#6b3d8f"><span class="dot"></span><strong>Ube Dusk</strong><span class="price">$6.00</span></button></li>
     </ul>
     <div class="lab-stage" id="labStage"><svg class="fallback-cup" viewBox="0 0 240 340" aria-hidden="true"><use href="#cupArt"/></svg><span class="mono">Live cup preview</span></div>
     <div class="ticket reveal">
@@ -199,8 +199,8 @@ setTimeout(window.sloshBootFail, 12000);
       <label class="mono" for="cupName">Name on cup · optional</label>
       <input id="cupName" maxlength="12" placeholder="Your name" autocomplete="off">
       <fieldset class="size-options"><legend class="mono">Size</legend>
-        <button type="button" data-size="regular" aria-pressed="true">Regular · 350 ml</button>
-        <button type="button" data-size="large" aria-pressed="false">Large · 500 ml +$1.25</button>
+        <button type="button" role="radio" tabindex="0" data-size="regular" aria-checked="true">Regular · 350 ml</button>
+        <button type="button" role="radio" tabindex="-1" data-size="large" aria-checked="false">Large · 500 ml +$1.25</button>
       </fieldset>
       <p class="mono">Customize</p>
       <div class="extras" id="extras">
@@ -209,9 +209,10 @@ setTimeout(window.sloshBootFail, 12000);
         <button data-x="ice" data-p="0" aria-pressed="false">Extra ice</button>
         <button data-x="oat" data-p="0.6" aria-pressed="false">Oat milk +$0.60</button>
       </div>
-      <p class="cup-hint">Tap an option to add or remove it. Check ingredients for dairy and other allergens.</p>
+      <p class="cup-hint">Have an allergy? Ask us at the counter before ordering.</p>
       <div class="total"><span class="mono">total</span><b id="tPrice">$5.60</b></div>
-      <button class="btn wide magnetic" id="addBtn">Add to order · <span id="addPrice">$5.60</span></button>
+      <button class="btn wide magnetic" id="addBtn"><span id="addLabel">Add to order</span> · <span id="addPrice">$5.60</span></button>
+      <span class="sr-only" id="addFeedback" role="status" aria-live="polite"></span>
     </div>
   </div>
 </section>
@@ -242,7 +243,7 @@ setTimeout(window.sloshBootFail, 12000);
 <section class="origins" id="origins" data-scene="origins" data-bg="#A92318" data-ink="#FFF1DC">
   <div class="origins-head">
     <h2 class="display reveal">Taste the<br><em>place</em></h2>
-    <p class="reveal">Four farms, four bags. Pick one and see what’s hiding inside the cup.</p>
+    <p class="reveal">Four origins, four bags. Spin one and follow its story from farm to cup.</p>
   </div>
   <div class="origins-grid">
     <div class="farm-list" id="farms"></div>
@@ -332,7 +333,6 @@ setTimeout(window.sloshBootFail, 12000);
     <ul id="reviewList"></ul>
     <div class="total"><span class="mono">Total</span><b id="reviewTotal"></b></div>
     <label for="pickupName">Pickup name</label><input id="pickupName" required maxlength="40" autocomplete="name">
-    <label for="pickupPhone">Phone number</label><input id="pickupPhone" type="tel" required maxlength="24" autocomplete="tel" placeholder="Include country code">
     <label for="pickupDay">Pickup day</label><select id="pickupDay" required></select>
     <label for="pickupTime">Pickup time</label><select id="pickupTime" required></select>
     <p class="cup-hint" id="pickupHelp">Pay at the counter. This frontend preview does not send orders.</p>

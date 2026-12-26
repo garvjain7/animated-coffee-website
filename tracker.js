@@ -268,7 +268,10 @@ export function initTracker() {
     interval = order && elapsed(order) < duration(order) ? setInterval(drawClock, 200) : 0;
   }
   $('#trackCoffee').addEventListener('click', () => open());
-  $('#viewTracking').addEventListener('click', () => open());
+  $('#viewTracking').addEventListener('click', () => {
+    $('#drawer').close();
+    open();
+  });
   $('#closeTracker').addEventListener('click', () => dialog.close());
   $('#trackerMenu').addEventListener('click', () => {
     dialog.close();

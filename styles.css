@@ -103,7 +103,7 @@ button{cursor:pointer;background:none;border:0}
 .drinks .dot{width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid var(--ink);flex:none}
 .drinks strong{font-family:var(--display);font-weight:400;font-size:clamp(20px,2.2vw,30px);line-height:1.15;flex:1}
 .drinks .price{font-family:var(--mono);font-size:13px}
-.drinks button[aria-pressed="true"]{background:var(--ink);color:var(--cream);border-radius:18px;padding-left:18px;padding-right:18px;border-color:transparent}
+.drinks button[aria-checked="true"]{background:var(--ink);color:var(--cream);border-radius:18px;padding-left:18px;padding-right:18px;border-color:transparent}
 .lab-stage{height:600px;display:flex;align-items:end;justify-content:center}
 .ticket{position:relative;z-index:3;background:#FFF9EC;color:#2A130A;padding:28px 26px 30px;display:grid;gap:12px;rotate:1.5deg;box-shadow:0 30px 60px -20px #3a0e0099;
   -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
@@ -148,8 +148,8 @@ button{cursor:pointer;background:none;border:0}
 }
 @media (max-width:760px){
   .origins-grid{grid-template-columns:1fr}
-  .farm-list{grid-template-columns:1fr 1fr;order:0}
-  .origin-wrap{height:560px;order:1}
+  .origin-wrap{height:560px;order:0}
+  .farm-list{grid-template-columns:1fr 1fr;order:1}
   .farm-info{order:2}
   .farm-list button{font-size:17px;padding:8px;gap:8px}
   .farm-list .num{display:none}
@@ -287,7 +287,7 @@ footer{flex-wrap:wrap;gap:10px;margin-top:-24px}
 .size-options{border:0;display:flex;flex-wrap:wrap;gap:7px}
 .size-options legend{margin-bottom:6px}
 .size-options button{border:1px solid #2a130a;border-radius:12px;padding:8px 10px;font-size:13px}
-.size-options button[aria-pressed=true]{background:#2a130a;color:#fff9ec}
+.size-options button[aria-checked=true]{background:#2a130a;color:#fff9ec}
 .cup-hint{font-size:13px;line-height:1.4;color:#60483a}
 .extras button[aria-pressed=true]{rotate:0deg}
 .drawer{position:fixed;inset:12px 12px 12px auto;margin:0;width:min(420px,calc(100vw - 24px));height:calc(100% - 24px);max-height:none;max-width:none;border:0;translate:none;visibility:visible;transition:none;overflow:auto}
@@ -346,6 +346,10 @@ footer{flex-wrap:wrap;gap:10px;margin-top:-24px}
 #lab{scroll-margin-top:16px}
 #addBtn{gap:6px}
 #addPrice{font-family:var(--mono);font-size:.9em}
+.ticket{gap:9px;padding:22px 22px 25px}
+.ticket .t-desc{min-height:3.4em}
+#addBtn.is-added{background:#2a130a;color:#f3e9d8;box-shadow:0 5px 0 #a84820}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .drawer[open]{border:1px solid #cbb39b;background:linear-gradient(145deg,#fff9ec,#f3e6d2);padding:clamp(20px,4vw,30px)}
 .drawer-head{border-bottom:2px dashed #2a130a55;padding-bottom:16px}
 .drawer-head h3{line-height:1.1}

@@ -227,10 +227,31 @@ import { initNotices, notify } from './notices.js';
   let pick = 0;
   let size = 'regular';
   const list = $('#drinks');
-  list.innerHTML = DRINKS.map((d, i) => `<li><button data-i="${i}" aria-pressed="${i === 0}" style="--c:${d.mid}"><span class="dot"></span><strong>${d.name}</strong><span class="price">${money(d.price)}</span></button></li>`).join('');
+  list.innerHTML = DRINKS.map((d, i) => `<li role="none"><button role="radio" tabindex="${i === 0 ? 0 : -1}" data-i="${i}" aria-checked="${i === 0}" style="--c:${d.mid}"><span class="dot"></span><strong>${d.name}</strong><span class="price">${money(d.price)}</span></button></li>`).join('');
 
   const price = () => DRINKS[pick].price + (size === 'large' ? 1.25 : 0) + $$('#extras [aria-pressed="true"]').reduce((a, b) => a + +b.dataset.p, 0);
+  let addFeedbackTimer = 0;
+  function resetAddFeedback() {
+    clearTimeout(addFeedbackTimer);
+    $('#addBtn').classList.remove('is-added');
+    $('#addLabel').textContent = 'Add to order';
+  }
+  function moveRadio(container, selector, event) {
+    const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const options = [...container.querySelectorAll(selector)];
+    const current = options.indexOf(document.activeElement);
+    if (current < 0 || !options.length) return;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+      : (current + (event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length;
+    event.preventDefault();
+    options[next].focus();
+    options[next].click();
+  }
+  list.addEventListener('keydown', e => moveRadio(list, '[role="radio"]', e));
+  $('.size-options').addEventListener('keydown', e => moveRadio(e.currentTarget, '[role="radio"]', e));
   function apply() {
+    resetAddFeedback();
     const d = DRINKS[pick];
     const oatButton = $('#extras [data-x="oat"]');
     const oatBase = d.name === 'Berry Riot';
@@ -261,7 +282,11 @@ import { initNotices, notify } from './notices.js';
       $$('#extras button').forEach(x => x.setAttribute('aria-pressed', 'false'));
     }
     pick = next;
-    $$('#drinks button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $$('#drinks button').forEach(x => {
+      const selected = x === b;
+      x.setAttribute('aria-checked', String(selected));
+      x.tabIndex = selected ? 0 : -1;
+    });
     $('#labStage').style.setProperty('--drink-wash', DRINKS[pick].wash);
     apply();
     Cup.shake(0.18); setTimeout(() => Cup.splash(), 120);
@@ -275,7 +300,11 @@ import { initNotices, notify } from './notices.js';
   });
   $$('.size-options button').forEach(b => b.addEventListener('click', () => {
     size = b.dataset.size;
-    $$('.size-options button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $$('.size-options button').forEach(x => {
+      const selected = x === b;
+      x.setAttribute('aria-checked', String(selected));
+      x.tabIndex = selected ? 0 : -1;
+    });
     apply();
     Cup.shake(0.08);
   }));
@@ -360,7 +389,6 @@ import { initNotices, notify } from './notices.js';
   setInterval(refreshHours, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHours(); });
   $('#pickupName').addEventListener('input', e => e.target.setCustomValidity(''));
-  $('#pickupPhone').addEventListener('input', e => e.target.setCustomValidity(''));
   const storageKey = 'slosh-bag-v1';
   let bag = [];
   try {
@@ -468,7 +496,11 @@ import { initNotices, notify } from './notices.js';
     Cup.shake(0.3); Cup.splash();
     const button = $('#bagBtn');
     button.classList.remove('pop'); void button.offsetWidth; button.classList.add('pop');
-    openBag(true);
+    $('#addBtn').classList.add('is-added');
+    $('#addLabel').textContent = 'Added ✓';
+    $('#addFeedback').textContent = `${name} added to your order. New cup total ${money(price())}.`;
+    clearTimeout(addFeedbackTimer);
+    addFeedbackTimer = setTimeout(resetAddFeedback, 1600);
     notify('Added to your order', name + ' · ' + money(price()), 'success');
   });
   $('#bagBtn').addEventListener('click', () => openBag(true));
@@ -501,11 +533,8 @@ import { initNotices, notify } from './notices.js';
   $('#reviewForm').addEventListener('submit', e => {
     e.preventDefault();
     if (!bag.length) { showView('bag'); return; }
-    const name = $('#pickupName'), phone = $('#pickupPhone'), time = $('#pickupTime');
-    const digits = phone.value.replace(/\D/g, '');
+    const name = $('#pickupName'), time = $('#pickupTime');
     name.setCustomValidity(name.value.trim() ? '' : 'Enter a pickup name.');
-    phone.setCustomValidity(/^[+\d\s().-]+$/.test(phone.value) && digits.length >= 7 && digits.length <= 15
-      ? '' : 'Enter a valid phone number with 7–15 digits.');
     if (!e.currentTarget.reportValidity()) return;
     if (!pickupSlots().includes(Number(time.value))) {
       fillPickupTimes();
@@ -522,7 +551,6 @@ import { initNotices, notify } from './notices.js';
     bag = []; saveBag(); drawBag();
     $('#reviewForm').reset();
     showView('confirmation');
-    tracker.open(trackingNumber);
     notify('Order confirmed', trackingNumber + ' · virtual preview', 'success');
   });
   $('#finishOrder').addEventListener('click', () => { openBag(false); $('#drinks').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
