@@ -129,8 +129,8 @@ button{cursor:pointer;background:none;border:0}
 .origins-head{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap}
 .origins-head p{max-width:300px}
 .origins-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:30px;align-items:center;margin-top:40px}
-.farm-list{display:grid;gap:4px;justify-items:center}
-.farm-list button{display:flex;width:max-content;max-width:100%;gap:16px;align-items:center;text-align:left;padding:14px 18px;border-radius:99px;font-family:var(--display);font-size:25px;line-height:1.2;transition:background .3s var(--ease-out),color .3s var(--ease-out),translate .3s var(--ease-pop)}
+.farm-list{display:grid;gap:4px}
+.farm-list button{display:flex;gap:16px;align-items:center;text-align:left;padding:14px 18px;border-radius:99px;font-family:var(--display);font-size:25px;line-height:1.2;transition:background .3s var(--ease-out),color .3s var(--ease-out),translate .3s var(--ease-pop)}
 .farm-list button:hover{translate:8px 0}
 .farm-list small{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.12em;opacity:.7}
 .farm-list .num{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;border:1.5px solid currentColor}
@@ -146,14 +146,17 @@ button{cursor:pointer;background:none;border:0}
 .meters i{display:flex;gap:4px}
 .meters b{width:11px;height:15px;border-radius:50%;border:1.5px solid currentColor;rotate:25deg;transition:background .3s}
 .meters b.on{background:currentColor}
-@media (max-width:1100px){
-  .origins-grid{grid-template-columns:230px minmax(0,1fr)}
+@media (max-width:960px){
+  .origins-grid{grid-template-columns:1fr}
+  .farm-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;width:min(100%,520px);margin-inline:auto;justify-items:center;order:1}
+  .farm-list button{width:max-content;max-width:100%}
+  .origin-wrap{order:0}
   .farm-info{grid-column:1/-1;max-width:520px;width:100%;justify-self:center}
 }
 @media (max-width:760px){
   .origins-grid{grid-template-columns:1fr}
   .origin-wrap{height:560px;order:0}
-  .farm-list{grid-template-columns:repeat(2,max-content);justify-content:center;align-items:start;gap:12px 16px;width:100%;order:1}
+  .farm-list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px 16px;width:min(100%,520px);margin-inline:auto;order:1}
   .farm-info{order:2}
   .farm-list button{font-size:17px;padding:8px 10px;gap:8px}
   .farm-list .num{display:none}
@@ -204,8 +207,6 @@ footer{display:flex;justify-content:space-between;position:relative;z-index:3}
   .lab-grid{grid-template-columns:1fr 1fr}
   .lab-stage{height:520px}
   .ticket{grid-column:1/-1;max-width:460px;width:100%;justify-self:center}
-  .origins-grid{grid-template-columns:220px 1fr}
-  .farm-info{grid-column:1/-1}
 }
 @media (max-width:760px){
   .nav nav{display:none}
