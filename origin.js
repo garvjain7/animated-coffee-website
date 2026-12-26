@@ -236,7 +236,7 @@ window.buildOrigin = function (THREE, RoundedBoxGeometry, beanGeo, beanMat) {
     // sit on the stage element
     const cx = ((rect.left + rect.width / 2) / W * 2 - 1) * halfW;
     const cy = (1 - (rect.top + rect.height / 2) / H * 2) * halfH;
-    const s = Math.min(rect.height / H * 2 * halfH / 4.6, rect.width / W * 2 * halfW / 4.9) * 0.88;
+    const s = Math.min(rect.height / H * 2 * halfH / 4.6, rect.width / W * 2 * halfW / 4.9) * 0.65;
     group.position.set(cx, cy, 0);
     group.scale.setScalar(s);
 
